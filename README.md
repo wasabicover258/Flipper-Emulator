@@ -16,13 +16,15 @@ On Windows, download `FlipperEmulator 13.7.exe`, double-click it and (if you lik
 - **Flipper OS + File Manager** - starts both and opens the OS and the file/app shelf in two browser tabs. Upload files from Windows, install your own Flipper app bundles and launch them under **Apps**.
 - **Flipper Zero emulator** - runs the real Flipper Zero firmware (STM32WB55) in Renode and shows it in a window that looks and works like the qFlipper desktop app: live screen with D-pad and keys, device information and a **file manager for the emulated SD card** (upload, download, rename, delete, new folders, backup and restore). It runs at real Flipper Zero speed, so a normal click is a short press and only a held key is a long press.
 
-**New in 14.x: macOS (experimental, development build).** Download `FlipperEmulator-14.5.pkg`, double-click it and the installer puts Flipper Emulator into *Applications* with an icon on your desktop - same window, same buttons, same functions. See [macOS](#macos).
+**New in 14.x: macOS (experimental, development build).** Download `FlipperEmulator-15.0.pkg`, double-click it and the installer puts Flipper Emulator into *Applications* with an icon on your desktop - same window, same buttons, same functions. See [macOS](#macos).
 
 **New in 13.x: Linux (experimental).** The same app now also runs on Linux (tested on Kali; Debian, Ubuntu, Arch and others, x86_64 and ARM64): same window, same buttons, same functions. Download the `.AppImage` for your PC and double-click it, and from then on it opens from its desktop icon like on Windows. See [Linux](#linux).
 
 New in 10.x and 11.x: choose the **colorway** of your Flipper One (Stock, Snow, Desert, EVA-01, Moss), install the app as a **real program** with an icon, let the **Check for updates** button fetch new versions from GitHub, and use the **Community & Feedback** button to report bugs, share ideas, ask questions or show what you built.
 
 > **Stable helper, experimental emulation:** 13.7 is the current release. It brings the Linux version, finds the newest Flipper OS image by itself and reads the root file system of the image directly, so newer Flipper OS builds start again (see [Version 13.7](#version-137-current-release)). The Windows app is otherwise unchanged from 12.2: on top of the program (`.exe`), colorways and in-app updates from 10.x it adds the **Community & Feedback** button: a direct way to write to the project on GitHub. It keeps everything from 9.1 (qFlipper-style Flipper Zero window), 8.0 (redesigned app window, one-click **Uninstall Everything**), 7.11 (real-time Flipper Zero emulation) and 6.6 (app shelf, factory reset). Earlier releases remain available as `.bat` files. The real-OS mode itself remains experimental because QEMU emulates hardware the image was not built for.
+
+> **Development build 15.0:** new **Terminal** button: a command line inside the running real Flipper OS (Windows, Linux and Mac), without typing a password. Use it to try the commands from the Flipper One documentation or to look around in the system (see [Terminal](#terminal) and [Version 15.0](#version-150-development-build-terminal)).
 
 > **Development build 14.5:** fixes the QEMU download on Windows: the real Flipper OS stopped with *"The checksum file of this QEMU download could not be loaded"* (see [Version 14.5](#version-145-development-build-windows-qemu-download)).
 
@@ -52,6 +54,7 @@ New in 10.x and 11.x: choose the **colorway** of your Flipper One (Stock, Snow, 
 - [Real Flipper OS Mode](#real-flipper-os-mode)
 - [Flipper Zero Emulator](#flipper-zero-emulator)
 - [Internet Access (NAT)](#internet-access-nat)
+- [Terminal](#terminal)
 - [How It Works](#how-it-works)
 - [What Gets Installed](#what-gets-installed)
 - [Uninstalling](#uninstalling)
@@ -61,6 +64,7 @@ New in 10.x and 11.x: choose the **colorway** of your Flipper One (Stock, Snow, 
 - [Security Note](#security-note)
 - [Linux](#linux)
 - [macOS](#macos)
+- [Version 15.0 (development build, Terminal)](#version-150-development-build-terminal)
 - [Version 14.5 (development build, Windows QEMU download)](#version-145-development-build-windows-qemu-download)
 - [Version 14.4 (development build, Flipper OS Basic profile)](#version-144-development-build-flipper-os-basic-profile)
 - [Version 14.3 (development build, image check fix)](#version-143-development-build-image-check-fix)
@@ -167,7 +171,7 @@ Starting the program opens one window with two pages. The slider at the top left
 |---|---|
 | **Start** | *Real Flipper OS* (with a checkbox to open the File Manager together with it), *FlipCTL Preview* and *Power Meter Demo*. |
 | **Appearance** | Choose the colorway of the Flipper One (see [Colorways](#colorways)). |
-| **Manage** | Stop everything, show the log, back up the PC files. |
+| **Manage** | *Stop All*, *Terminal* (command line inside the running real Flipper OS, see [Terminal](#terminal)), *Server Log* and *PC Backup*. |
 | **Maintenance** | Factory reset of the real OS, Reinstall, and **Uninstall Everything**. |
 | **Community & Feedback** (sidebar, orange) | Opens the community window, see [Community and Feedback](#community-and-feedback). |
 | **Status and activity log** | Shows what is running and what the app is doing right now. The Cancel button stops long operations. |
@@ -295,6 +299,7 @@ On the first successful setup, these shortcuts are created under **Flipper One D
 - **Start Real Flipper OS** - starts option 2 directly.
 - **Open File Manager** - opens option 3 directly: starts the Flipper OS if needed and opens the OS and the File Manager in two browser tabs.
 - **Open PC File Backup** - opens `%LOCALAPPDATA%\FlipperOneDemoFiles` in Explorer.
+- **Flipper OS Terminal** - opens a command line inside the running real Flipper OS (see [Terminal](#terminal)).
 - **Stop Flipper One** - stops everything.
 
 ### Command-line arguments
@@ -309,6 +314,7 @@ The program (and the `.bat`) accepts these command-line arguments:
 | `real` or `realos` | Start the real Flipper OS. |
 | `files` | Start the real OS if needed, start the File Manager, and open both in two browser tabs. |
 | `backup` | Open the PC file backup folder in Explorer. |
+| `terminal` | Open a command line inside the running real Flipper OS (see [Terminal](#terminal)). |
 | `log` | Show the last lines of the preview server log. |
 | `wipe` | Uninstall Everything: remove all data, as the button in the window does (asks for confirmation). |
 | `uninstall` | Remove everything without asking for confirmation. The latest File Manager files are backed up first. |
@@ -476,10 +482,37 @@ How it works:
 
 Notes:
 
-- **Outbound only.** The guest can reach the internet and the Windows host. Incoming connections are not forwarded, except the UI and File Manager ports that the helper publishes on `127.0.0.1`.
+- **Outbound only.** The guest can reach the internet and the Windows host. Incoming connections are not forwarded, except the UI, File Manager and terminal (SSH) ports that the helper publishes on `127.0.0.1`.
 - `10.0.2.2` is the **Windows host**, not the WSL distribution. WSL has its own virtual network behind Windows.
 - Wi-Fi, modem and Bluetooth errors in the guest log are expected: that hardware does not exist in QEMU. They do not block the boot and do not affect internet access.
 - The `stun.services.mozilla.com` messages in the flipctl log are harmless: that hostname no longer exists.
+
+---
+
+## Terminal
+
+Since 15.0 the **Terminal** button (page *Flipper One*, row *Manage*) opens a command line inside the running **real Flipper OS**. It is the same shell you would get over SSH on a real Flipper One.
+
+1. Start **Real Flipper OS** (with or without the File Manager) and wait until it is running.
+2. Click **Terminal**. A terminal window opens and you are logged in as `user`.
+3. Type commands, for example `uname -a`, `ls`, `ip a` or the commands from the Flipper One documentation. Close the session with `exit`.
+
+How it works:
+
+- Flipper OS has an SSH server. QEMU forwards it to a port on `127.0.0.1` of your PC (8960 or the next free port up to 8969), so it cannot be reached from the network.
+- On the first start, the program creates its own SSH key (`ssh/id_ed25519` in the program's data folder) and adds the public key to `/home/user/.ssh/authorized_keys` inside the image, so the terminal opens without a password. Other keys in that file are kept. If this step fails, the terminal still works and asks for the password `user`.
+- **Windows:** uses the OpenSSH client that is part of Windows 10/11 (`ssh.exe`). If it is missing: *Settings > System > Optional features > OpenSSH Client*.
+- **Linux:** opens your terminal program (GNOME Terminal, Konsole, Xfce Terminal, xterm and others) and needs the OpenSSH client (`ssh`, on most systems already installed).
+- **macOS:** opens the *Terminal* app. The session goes through the private Linux environment, because the Flipper OS runs there.
+- Command line: `FlipperEmulator.exe terminal` (Windows), `flipper-emulator terminal` (Linux).
+
+**Doom and other apps:** apps are installed and started most easily with the **App Manager** inside Flipper OS (Doom is in the *Games* folder). The terminal is for everything else. Under software emulation, starting an app can take a few minutes, and apps that need a real GPU or real Flipper hardware may not work.
+
+Notes:
+
+- The terminal works only while the real Flipper OS is running (not with the FlipCTL preview, which is not a full system).
+- A Flipper OS that was started by an older version has no terminal port. Stop it once and start it again with 15.0.
+- After a new Flipper OS image (Reinstall, Reset, newer build) the key is added again automatically and the new host key is accepted on the first connection.
 
 ---
 
@@ -801,6 +834,35 @@ Since version **14.0** Flipper Emulator also runs on the Mac (experimental). The
 **Why "Open Anyway"?** Apple only lets installers open without a warning if they are signed and notarized with a paid Apple Developer account. This community project does not have one. You can check the file yourself: `shasum -a 256 ~/Downloads/FlipperEmulator-14.5.pkg` must show the checksum from `SHA256SUMS.txt`. Everything the installer and the app download is pinned to an exact checksum, and Multipass is only installed if it carries Canonical's Apple signature (details in [SECURITY.md](SECURITY.md)).
 
 **Source:** the Mac app (Python), the install script and the build tools are in `FlipperEmulator 14.5 macOS source.zip` next to the installer; the package itself is built on Linux without Mac tools.
+
+---
+
+## Version 15.0 (development build, Terminal)
+
+Version **15.0** adds a **Terminal** to Windows, Linux and macOS: a command line inside the running real Flipper OS, opened with one click and without a password. Suggested by a tester who wanted to run commands from the Flipper One documentation. Details in [Terminal](#terminal).
+
+- **New button:** *Terminal* in the *Manage* row. The four buttons of that row have shorter names: *Stop All*, *Terminal*, *Server Log*, *PC Backup* (same functions as before).
+- **New command and shortcut:** `terminal` on the command line and *Flipper OS Terminal* in the Start menu / application menu.
+- **SSH only on this PC:** QEMU forwards the SSH server of Flipper OS to `127.0.0.1` (port 8960-8969). The program uses its own key, which it adds once to `/home/user/.ssh/authorized_keys` in the image (links inside the image are refused, other keys are kept). Fallback: password `user`.
+- **Linux:** the administrator helper has one new command (`guest-ssh`, it adds the key to the image). Because the helper changes, Linux asks once for your password after the update (as with every helper update).
+- **Mac:** the Terminal app opens a session that goes through the private Linux environment to the Flipper OS.
+- Everything else is unchanged from 14.5.
+
+What was tested: the new parts of all three versions were checked here (PowerShell syntax, the shell scripts, the Linux window with a real terminal window and SSH login with the key, adding the key to a btrfs test image with the Windows script and the Linux helper, refusal of links in the image, the Mac window). The connection to the SSH server of a real Flipper OS inside QEMU could not be started here and is therefore **not tested yet**.
+
+SHA-256 of the build files (also in `SHA256SUMS.txt`):
+
+| File | SHA-256 |
+|---|---|
+| `FlipperEmulator 15.0.exe` | `31EA6BAC4475489BBA55D680BA2860F9D3549D5982F7EE60802FE3417920C948` |
+| `FlipperEmulator 15.0.bat` | `AFC8B3437E11CCDC7CDDE00470336784DE7740C6AE91F26325131439EC19795C` |
+| `FlipperEmulator 15.0.sh` | `42F57690D086B42B5156F22FFFCE1618A4F5D14BAED62B1700E378350E0CDF2A` |
+| `FlipperEmulator-15.0-x86_64.AppImage` | `CA9B1C5642BC75E74FDE6F630BA077E8E84CAC177F4B17BDC9D6285697BD0A07` |
+| `FlipperEmulator-15.0-aarch64.AppImage` | `DD40A85E50F12CF849C59FBEA9AD750586EBD73B3686CCD7FA41580392095A5C` |
+| `FlipperEmulator-15.0.pkg` | `A451AC008327AB44F80EF0BBD88C83C69A2266E87949FE2606A854495DE50710` |
+| `FlipperEmulator 15.0 macOS source.zip` | `310EFFBC074DAB98D465E0185C78F2B5E2B7818F3190A8500C464E18ABD9F738` |
+
+The files are in `DevBuilds/FlipperEmulator 15.0`.
 
 ---
 

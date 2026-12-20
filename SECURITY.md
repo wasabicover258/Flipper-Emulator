@@ -6,7 +6,8 @@ Flipper Emulator is an unofficial community project. It sets up emulators and do
 
 | Version | Security fixes |
 |---|---|
-| 14.5 (development build) and newer | yes |
+| 15.0 (development build) and newer | yes |
+| 14.5 (development build) | yes |
 | 14.4 (development build) | yes, but on Windows QEMU (for the real Flipper OS) cannot be downloaded any more - please update |
 | 14.1 to 14.3 (development builds) | yes, but the Flipper OS images since build 2519 (11 December 2026) do not start there - please update |
 | 14.0, 13.8 (development builds) | no - the Windows files do not start, please use 14.1 |
@@ -29,6 +30,7 @@ What the program protects against:
 | Programs inside the emulated Flipper One (for example an app you installed) | They can reach `127.0.0.1` of the PC through QEMU's `10.0.2.2`. The Renode monitor and console therefore also need a secret per emulator start (`FLIPPER-AUTH`); everything else is disconnected. |
 | Malicious files in the Flipper OS (HTML, SVG, scripts) | The File Manager never shows them as active pages: only harmless types are shown inline, everything is sent with `nosniff` and a sandboxing Content-Security-Policy. The page itself has a strict CSP with a nonce and cannot be framed. |
 | Damaged or replaced downloads | See the table below. A download that fails its check is deleted and not used. |
+| Terminal (SSH into the emulated Flipper OS, since 15.0) | The SSH port of the guest is forwarded to `127.0.0.1` only (8960-8969), never to the network. The program logs in with its own Ed25519 key (no password stored anywhere); the host key of each image is remembered in its own `ssh_known_hosts` file (accepted on the first connection, checked afterwards, deleted together with the image). The key is added to `/home/user/.ssh/authorized_keys` inside the image: the public key is checked against a strict pattern, links inside the image (`.ssh`, `authorized_keys`) are refused, other keys are kept. The guest's built-in account `user` / `user` is from Flipper OS and also works locally. |
 | Self-update | Only release files of this repository (`github.com/<repo>/releases/download/...`), and only with the SHA-256 that GitHub publishes for the file. Without a published checksum the update is refused. |
 | Linux administrator helper | See below. |
 
@@ -59,7 +61,7 @@ Archives are unpacked with path checks (no "zip slip").
 
 `/usr/local/lib/flipper-emulator/flipper-root` is the only part that runs as root.
 
-- The sudo rule (`/etc/sudoers.d/flipper-emulator-<user>`) lists **exactly** the allowed commands and arguments (`version`, `deps`, `install-preview`, `extract-boot`, `guest-net`, `guest-shelf`, `guest-files Export|Import`, `guest-color [key]`, `remove-self`); nothing else can be run through it. The helper checks the number and form of the arguments again.
+- The sudo rule (`/etc/sudoers.d/flipper-emulator-<user>`) lists **exactly** the allowed commands and arguments (`version`, `deps`, `install-preview`, `extract-boot`, `guest-net`, `guest-shelf`, `guest-files Export|Import`, `guest-color [key]`, `guest-ssh`, `remove-self`); nothing else can be run through it. The helper checks the number and form of the arguments again.
 - It only works with the calling user's own image `~/.local/share/FlipperOneDemo/realos/flipper-os.img`. The image is opened once and from then on only used through that open file (a swapped path or a link to a system file is refused). While root works with it, the image belongs to root with mode `0600`; if any other program still has it open or mapped, the helper refuses to start. Afterwards the user gets the file back unchanged (also after a crash: the next start repairs it). Only one helper runs at a time.
 - If the image is still open in another program, the helper refuses and names that program (process ID and command). The search for such programs finishes before its hits are checked again (GNU `find` keeps the file open while it searches), and a memory mapping only counts if `/proc/<pid>/map_files` shows the very same file.
 - The image is mounted `nosuid,nodev` in a folder only root can enter, links that point out of the image are refused, and everything read from or written to the user's folders is done with the user's own rights.
@@ -75,7 +77,7 @@ Archives are unpacked with path checks (no "zip slip").
 
 ### macOS (since 14.0, experimental)
 
-- `FlipperEmulator-<version>.pkg` is **not signed or notarized** (that needs a paid Apple Developer account). macOS therefore blocks it at the first double-click and you allow it once under *System Settings > Privacy & Security > Open Anyway*. Check the SHA-256 against `SHA256SUMS.txt` first: `shasum -a 256 FlipperEmulator-14.5.pkg`.
+- `FlipperEmulator-<version>.pkg` is **not signed or notarized** (that needs a paid Apple Developer account). macOS therefore blocks it at the first double-click and you allow it once under *System Settings > Privacy & Security > Open Anyway*. Check the SHA-256 against `SHA256SUMS.txt` first: `shasum -a 256 FlipperEmulator-15.0.pkg`.
 - The package contains only the program files (Python code, pictures, fonts, the Linux installer for the virtual machine) and an install script, no Mac programs. The script runs as root during the installation: it downloads Python and Qt for Python with fixed checksums, puts `Flipper Emulator.app` into `/Applications`, a link on the desktop of the logged-in user, and logs every step to `/var/log/flipper-emulator-install.log`. Nothing is installed as a background service.
 - The Linux parts run in a private Ubuntu virtual machine ("flipperone") managed by Multipass, the Mac counterpart of WSL. The app talks to it only over SSH with its own key (`~/Library/Application Support/FlipperOneDemo/vm/id_ed25519`, created on the Mac) and forwards the local ports to `127.0.0.1` on the Mac. The virtual machine's network is only reachable from this Mac. Inside it the same Linux version of Flipper Emulator runs with all protections listed above.
 - To clean up after an interrupted run, the app stops its own unfinished actions and the administrator helper inside the virtual machine (as the VM's default user `ubuntu`, which has administrator rights there) and may restart the virtual machine once. Nothing on the Mac itself is touched.

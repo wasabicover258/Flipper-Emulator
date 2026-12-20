@@ -6,7 +6,8 @@ Flipper Emulator is an unofficial community project. It sets up emulators and do
 
 | Version | Security fixes |
 |---|---|
-| 16.0 (development build) and newer | yes |
+| 16.1 (development build) and newer | yes |
+| 16.0 (development build) | yes |
 | 15.1 (development build) | yes |
 | 15.0 (development build) | yes, but the first installation fails with Flipper OS images from 18 December 2026 on - please update |
 | 14.5 (development build) | yes |
@@ -34,6 +35,7 @@ What the program protects against:
 | Damaged or replaced downloads | See the table below. A download that fails its check is deleted and not used. |
 | Terminal (SSH into the emulated Flipper OS, since 15.0) | The SSH port of the guest is forwarded to `127.0.0.1` only (8960-8969), never to the network. The program logs in with its own Ed25519 key (no password stored anywhere); the host key of each image is remembered in its own `ssh_known_hosts` file (accepted on the first connection, checked afterwards, deleted together with the image). The key is added to `/home/user/.ssh/authorized_keys` inside the image: the public key is checked against a strict pattern, links inside the image (`.ssh`, `authorized_keys`) are refused, other keys are kept. The guest's built-in account `user` / `user` is from Flipper OS and also works locally. |
 | Wi-Fi of the PC in the emulator (since 16.0) | The PC's Wi-Fi name and (Windows/Linux, if the system gives it out) password are read only to set up the virtual network inside the user's own Flipper OS image. The password is stored there only as the derived WPA key in a root-only file (`/usr/local/lib/flipper-one-demo/wifi/ap.conf`, mode 0600); on the PC it exists only for the moment of writing (temporary file, deleted right away). The access point lives in a separate network namespace inside the emulator and can not reach the real Wi-Fi. Writing into the image refuses links that leave it. Turn it off with `wifi off`. |
+| PC Bluetooth adapter over USB/IP (Windows, since 16.1, opt-in) | Only after the user chooses a device in the `bluetooth` dialog. usbipd-win (installed with `winget`, which checks the package hash) shares only that device; the emulated Flipper attaches it through QEMU's user network at `10.0.2.2:3240`. While shared, usbipd-win listens on port 3240 of the PC (its installer adds a firewall rule); `bluetooth off` unshares it. The bus id written into the image is checked against a strict pattern. |
 | Self-update | Only release files of this repository (`github.com/<repo>/releases/download/...`), and only with the SHA-256 that GitHub publishes for the file. Without a published checksum the update is refused. |
 | Linux administrator helper | See below. |
 
@@ -57,7 +59,7 @@ What the program protects against:
 | PySide6 / shiboken6 6.12.0 (macOS installer) | fixed SHA-256 of the exact universal2 wheels from PyPI (fail-closed) |
 | Multipass 1.17.0 (macOS) | fixed SHA-256 **and** Apple Developer ID signature of Canonical Group Limited (`X4QN7LTP59`, checked with `pkgutil --check-signature`) before macOS installs it |
 | FlipCTL preview (since 15.1, only if the Flipper OS image no longer contains it) | GitHub archive of `flipperdevices/rk3576-linux-tests` at the fixed commit `e65a8526dea477131f461cc83ba81aaf16600eef`; links in it are removed and a SHA-256 over all its files (`5b10b86f...`) must match the value in the program (fail-closed) |
-| Kernel source for the simulated Wi-Fi driver (since 16.0) | `git fetch` of the exact commit from `github.com/flipperdevices/flipper-linux-kernel` (git verifies every object against the commit hash). The commit comes from the kernel version of the image (`-g<commit>`, completed through the GitHub API, and it must start with the same characters) or from the build's `manifest.json`; the source version must match the image's kernel, and the built driver must carry the image's exact `vermagic` |
+| Kernel source for the simulated Wi-Fi driver (since 16.0) and the sound driver (since 16.1) | `git fetch` of the exact commit from `github.com/flipperdevices/flipper-linux-kernel` (git verifies every object against the commit hash). The commit comes from the kernel version of the image (`-g<commit>`, completed through the GitHub API, and it must start with the same characters) or from the build's `manifest.json`; the source version must match the image's kernel, and the built driver must carry the image's exact `vermagic` |
 | Flipper OS image | HTTPS from `dl-linux-images.flipp.dev`; since 14.4 the SHA-256 that Flipper Devices lists for every file in the `manifest.json` of the build (a download that does not match is deleted). Builds without a listed checksum are used with a warning, as before (only the zstd frame checksum). |
 
 Archives are unpacked with path checks (no "zip slip").
@@ -66,7 +68,7 @@ Archives are unpacked with path checks (no "zip slip").
 
 `/usr/local/lib/flipper-emulator/flipper-root` is the only part that runs as root.
 
-- The sudo rule (`/etc/sudoers.d/flipper-emulator-<user>`) lists **exactly** the allowed commands and arguments (`version`, `deps`, `install-preview`, `extract-boot`, `guest-net`, `guest-shelf`, `guest-files Export|Import`, `guest-color [key]`, `guest-ssh`, `wifi-info`, `wifi-deps`, `guest-wifi on|off`, `remove-self`); nothing else can be run through it. The helper checks the number and form of the arguments again.
+- The sudo rule (`/etc/sudoers.d/flipper-emulator-<user>`) lists **exactly** the allowed commands and arguments (`version`, `deps`, `install-preview`, `extract-boot`, `guest-net`, `guest-shelf`, `guest-files Export|Import`, `guest-color [key]`, `guest-ssh`, `wifi-info`, `wifi-deps`, `guest-wifi on|off`, `guest-sound on|off`, `remove-self`); nothing else can be run through it. The helper checks the number and form of the arguments again.
 - It only works with the calling user's own image `~/.local/share/FlipperOneDemo/realos/flipper-os.img`. The image is opened once and from then on only used through that open file (a swapped path or a link to a system file is refused). While root works with it, the image belongs to root with mode `0600`; if any other program still has it open or mapped, the helper refuses to start. Afterwards the user gets the file back unchanged (also after a crash: the next start repairs it). Only one helper runs at a time.
 - If the image is still open in another program, the helper refuses and names that program (process ID and command). The search for such programs finishes before its hits are checked again (GNU `find` keeps the file open while it searches), and a memory mapping only counts if `/proc/<pid>/map_files` shows the very same file.
 - The image is mounted `nosuid,nodev` in a folder only root can enter, links that point out of the image are refused, and everything read from or written to the user's folders is done with the user's own rights.
@@ -82,7 +84,7 @@ Archives are unpacked with path checks (no "zip slip").
 
 ### macOS (since 14.0, experimental)
 
-- `FlipperEmulator-<version>.pkg` is **not signed or notarized** (that needs a paid Apple Developer account). macOS therefore blocks it at the first double-click and you allow it once under *System Settings > Privacy & Security > Open Anyway*. Check the SHA-256 against `SHA256SUMS.txt` first: `shasum -a 256 FlipperEmulator-16.0.pkg`.
+- `FlipperEmulator-<version>.pkg` is **not signed or notarized** (that needs a paid Apple Developer account). macOS therefore blocks it at the first double-click and you allow it once under *System Settings > Privacy & Security > Open Anyway*. Check the SHA-256 against `SHA256SUMS.txt` first: `shasum -a 256 FlipperEmulator-16.1.pkg`.
 - The package contains only the program files (Python code, pictures, fonts, the Linux installer for the virtual machine) and an install script, no Mac programs. The script runs as root during the installation: it downloads Python and Qt for Python with fixed checksums, puts `Flipper Emulator.app` into `/Applications`, a link on the desktop of the logged-in user, and logs every step to `/var/log/flipper-emulator-install.log`. Nothing is installed as a background service.
 - The Linux parts run in a private Ubuntu virtual machine ("flipperone") managed by Multipass, the Mac counterpart of WSL. The app talks to it only over SSH with its own key (`~/Library/Application Support/FlipperOneDemo/vm/id_ed25519`, created on the Mac) and forwards the local ports to `127.0.0.1` on the Mac. The virtual machine's network is only reachable from this Mac. Inside it the same Linux version of Flipper Emulator runs with all protections listed above.
 - To clean up after an interrupted run, the app stops its own unfinished actions and the administrator helper inside the virtual machine (as the VM's default user `ubuntu`, which has administrator rights there) and may restart the virtual machine once. Nothing on the Mac itself is touched.

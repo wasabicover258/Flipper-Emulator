@@ -574,7 +574,7 @@ Important:
 
 - **While the Flipper uses the adapter, Windows cannot.** Bluetooth mice, keyboards and headphones of the PC disconnect; the adapter goes back to Windows when the Flipper OS stops. `FlipperEmulator.exe bluetooth off` stops sharing it for good.
 - It only works if the adapter is connected over USB (most internal ones are; a USB Bluetooth stick works too) and if the Flipper OS has the firmware for the chip. The Flipper OS image contains Realtek and MediaTek firmware; **Intel** Bluetooth chips (common in laptops) may not start because their firmware is not in the image.
-- While a device is shared, usbipd-win offers it on port 3240 of the PC. Its installer limits this with a Windows firewall rule; only share it while you use it.
+- While a device is shared, usbipd-win offers it on port 3240 of the PC; depending on the Windows firewall, other computers in your network could reach it too. Only share it while you use it (`bluetooth off`).
 - **Linux and macOS:** not yet.
 
 ---

@@ -16,13 +16,15 @@ On Windows, download `FlipperEmulator 13.7.exe`, double-click it and (if you lik
 - **Flipper OS + File Manager** - starts both and opens the OS and the file/app shelf in two browser tabs. Upload files from Windows, install your own Flipper app bundles and launch them under **Apps**.
 - **Flipper Zero emulator** - runs the real Flipper Zero firmware (STM32WB55) in Renode and shows it in a window that looks and works like the qFlipper desktop app: live screen with D-pad and keys, device information and a **file manager for the emulated SD card** (upload, download, rename, delete, new folders, backup and restore). It runs at real Flipper Zero speed, so a normal click is a short press and only a held key is a long press.
 
-**New in 14.x: macOS (experimental, development build).** Download `FlipperEmulator-15.0.pkg`, double-click it and the installer puts Flipper Emulator into *Applications* with an icon on your desktop - same window, same buttons, same functions. See [macOS](#macos).
+**New in 14.x: macOS (experimental, development build).** Download `FlipperEmulator-15.1.pkg`, double-click it and the installer puts Flipper Emulator into *Applications* with an icon on your desktop - same window, same buttons, same functions. See [macOS](#macos).
 
 **New in 13.x: Linux (experimental).** The same app now also runs on Linux (tested on Kali; Debian, Ubuntu, Arch and others, x86_64 and ARM64): same window, same buttons, same functions. Download the `.AppImage` for your PC and double-click it, and from then on it opens from its desktop icon like on Windows. See [Linux](#linux).
 
 New in 10.x and 11.x: choose the **colorway** of your Flipper One (Stock, Snow, Desert, EVA-01, Moss), install the app as a **real program** with an icon, let the **Check for updates** button fetch new versions from GitHub, and use the **Community & Feedback** button to report bugs, share ideas, ask questions or show what you built.
 
 > **Stable helper, experimental emulation:** 13.7 is the current release. It brings the Linux version, finds the newest Flipper OS image by itself and reads the root file system of the image directly, so newer Flipper OS builds start again (see [Version 13.7](#version-137-current-release)). The Windows app is otherwise unchanged from 12.2: on top of the program (`.exe`), colorways and in-app updates from 10.x it adds the **Community & Feedback** button: a direct way to write to the project on GitHub. It keeps everything from 9.1 (qFlipper-style Flipper Zero window), 8.0 (redesigned app window, one-click **Uninstall Everything**), 7.11 (real-time Flipper Zero emulation) and 6.6 (app shelf, factory reset). Earlier releases remain available as `.bat` files. The real-OS mode itself remains experimental because QEMU emulates hardware the image was not built for.
+
+> **Development build 15.1:** fixes the first installation with the newest Flipper OS: it stopped right after *"Looking for the FlipCTL preview"*, because Flipper Devices removed the preview from the images on 18 December 2026. 15.1 then downloads it from GitHub and checks it (see [Version 15.1](#version-151-development-build-flipctl-preview-download)).
 
 > **Development build 15.0:** new **Terminal** button: a command line inside the running real Flipper OS (Windows, Linux and Mac), without typing a password. Use it to try the commands from the Flipper One documentation or to look around in the system (see [Terminal](#terminal) and [Version 15.0](#version-150-development-build-terminal)).
 
@@ -64,6 +66,7 @@ New in 10.x and 11.x: choose the **colorway** of your Flipper One (Stock, Snow, 
 - [Security Note](#security-note)
 - [Linux](#linux)
 - [macOS](#macos)
+- [Version 15.1 (development build, FlipCTL preview download)](#version-151-development-build-flipctl-preview-download)
 - [Version 15.0 (development build, Terminal)](#version-150-development-build-terminal)
 - [Version 14.5 (development build, Windows QEMU download)](#version-145-development-build-windows-qemu-download)
 - [Version 14.4 (development build, Flipper OS Basic profile)](#version-144-development-build-flipper-os-basic-profile)
@@ -834,6 +837,34 @@ Since version **14.0** Flipper Emulator also runs on the Mac (experimental). The
 **Why "Open Anyway"?** Apple only lets installers open without a warning if they are signed and notarized with a paid Apple Developer account. This community project does not have one. You can check the file yourself: `shasum -a 256 ~/Downloads/FlipperEmulator-14.5.pkg` must show the checksum from `SHA256SUMS.txt`. Everything the installer and the app download is pinned to an exact checksum, and Multipass is only installed if it carries Canonical's Apple signature (details in [SECURITY.md](SECURITY.md)).
 
 **Source:** the Mac app (Python), the install script and the build tools are in `FlipperEmulator 14.5 macOS source.zip` next to the installer; the package itself is built on Linux without Mac tools.
+
+---
+
+## Version 15.1 (development build, FlipCTL preview download)
+
+Version **15.1** fixes the first installation (and *Reinstall*) with the newest Flipper OS images on Windows, Linux and macOS. It stopped right after *"Looking for the FlipCTL preview"* with *"The action did not finish - Unclear cause (exit code 1)"*.
+
+- **Cause:** the FlipCTL preview (`fake-flipctl2`) was part of Flipper Devices' test suite `rk3576-linux-tests`, which the images carried in `/flipperone-testing`. On 18 December 2026 Flipper Devices removed that test suite from the images (build scripts: *"ospack: Drop the rk3576-linux-tests suite"*). The setup found no preview and stopped. The real Flipper OS itself does not need it (its own FlipCTL serves port 8899).
+- **Fix:** if the image has no preview, 15.1 downloads it from GitHub (`flipperdevices/rk3576-linux-tests`, fixed at commit `e65a852`, the last version the images contained) and uses it only if the SHA-256 over all its files matches the value built into the program. Images that still contain the preview are used as before.
+- **Clearer error:** messages of the setup inside the Linux environment now always appear in the activity log (before, the actual reason could be missing there).
+- **Linux:** the administrator helper changed slightly (it no longer stops when the preview is missing), so Linux asks once for your password after the update.
+- Everything else is unchanged from 15.0 (Terminal).
+
+What was tested: the setup script of Windows and the Linux version with a test image without preview (download, check, the preview server answers), a changed download (refused), PowerShell syntax and the `.exe` content. Not tested: a full first installation on a real Windows PC and Mac with the current Flipper OS image.
+
+SHA-256 of the build files (also in `SHA256SUMS.txt`):
+
+| File | SHA-256 |
+|---|---|
+| `FlipperEmulator 15.1.exe` | `B18898C4B26F6F5397360A4116626A00FB24447FA57993F62E21350F83EFDB08` |
+| `FlipperEmulator 15.1.bat` | `D57E4E2C2B3E4006151F9AD563E8A488C507DCB80FA06693AD9E58E2DADC87E1` |
+| `FlipperEmulator 15.1.sh` | `D3A003F56A175EEF68918E9EF4090AACD187E4CBA40DDA6235EFDB1605B3BB97` |
+| `FlipperEmulator-15.1-x86_64.AppImage` | `FB43D7384577FBA97A1B420360F89491AA8B7434D6AF34F37B339E3694E5F6DD` |
+| `FlipperEmulator-15.1-aarch64.AppImage` | `37A2CE365EACA3664713BD492DC4E2137FA7EC096998BE8ECBF8A223450F4B0A` |
+| `FlipperEmulator-15.1.pkg` | `0E8551ADBCCAA69EEF83561F694F55AF83B3B60171EBC430AC9514F669FB3F29` |
+| `FlipperEmulator 15.1 macOS source.zip` | `031E218CD9C4201CEB8B5962DD43955010DEB52CC1DDC63BEDC400F933CEDE80` |
+
+The files are in `DevBuilds/FlipperEmulator 15.1`.
 
 ---
 

@@ -6,7 +6,8 @@ Flipper Emulator is an unofficial community project. It sets up emulators and do
 
 | Version | Security fixes |
 |---|---|
-| 15.0 (development build) and newer | yes |
+| 15.1 (development build) and newer | yes |
+| 15.0 (development build) | yes, but the first installation fails with Flipper OS images from 18 December 2026 on - please update |
 | 14.5 (development build) | yes |
 | 14.4 (development build) | yes, but on Windows QEMU (for the real Flipper OS) cannot be downloaded any more - please update |
 | 14.1 to 14.3 (development builds) | yes, but the Flipper OS images since build 2519 (11 December 2026) do not start there - please update |
@@ -53,6 +54,7 @@ What the program protects against:
 | Python 3.12 runtime (macOS installer) | python-build-standalone `20261021`, fixed SHA-256 per architecture, checked by the installer before it is unpacked (fail-closed) |
 | PySide6 / shiboken6 6.12.0 (macOS installer) | fixed SHA-256 of the exact universal2 wheels from PyPI (fail-closed) |
 | Multipass 1.17.0 (macOS) | fixed SHA-256 **and** Apple Developer ID signature of Canonical Group Limited (`X4QN7LTP59`, checked with `pkgutil --check-signature`) before macOS installs it |
+| FlipCTL preview (since 15.1, only if the Flipper OS image no longer contains it) | GitHub archive of `flipperdevices/rk3576-linux-tests` at the fixed commit `e65a8526dea477131f461cc83ba81aaf16600eef`; links in it are removed and a SHA-256 over all its files (`5b10b86f...`) must match the value in the program (fail-closed) |
 | Flipper OS image | HTTPS from `dl-linux-images.flipp.dev`; since 14.4 the SHA-256 that Flipper Devices lists for every file in the `manifest.json` of the build (a download that does not match is deleted). Builds without a listed checksum are used with a warning, as before (only the zstd frame checksum). |
 
 Archives are unpacked with path checks (no "zip slip").
@@ -77,7 +79,7 @@ Archives are unpacked with path checks (no "zip slip").
 
 ### macOS (since 14.0, experimental)
 
-- `FlipperEmulator-<version>.pkg` is **not signed or notarized** (that needs a paid Apple Developer account). macOS therefore blocks it at the first double-click and you allow it once under *System Settings > Privacy & Security > Open Anyway*. Check the SHA-256 against `SHA256SUMS.txt` first: `shasum -a 256 FlipperEmulator-15.0.pkg`.
+- `FlipperEmulator-<version>.pkg` is **not signed or notarized** (that needs a paid Apple Developer account). macOS therefore blocks it at the first double-click and you allow it once under *System Settings > Privacy & Security > Open Anyway*. Check the SHA-256 against `SHA256SUMS.txt` first: `shasum -a 256 FlipperEmulator-15.1.pkg`.
 - The package contains only the program files (Python code, pictures, fonts, the Linux installer for the virtual machine) and an install script, no Mac programs. The script runs as root during the installation: it downloads Python and Qt for Python with fixed checksums, puts `Flipper Emulator.app` into `/Applications`, a link on the desktop of the logged-in user, and logs every step to `/var/log/flipper-emulator-install.log`. Nothing is installed as a background service.
 - The Linux parts run in a private Ubuntu virtual machine ("flipperone") managed by Multipass, the Mac counterpart of WSL. The app talks to it only over SSH with its own key (`~/Library/Application Support/FlipperOneDemo/vm/id_ed25519`, created on the Mac) and forwards the local ports to `127.0.0.1` on the Mac. The virtual machine's network is only reachable from this Mac. Inside it the same Linux version of Flipper Emulator runs with all protections listed above.
 - To clean up after an interrupted run, the app stops its own unfinished actions and the administrator helper inside the virtual machine (as the VM's default user `ubuntu`, which has administrator rights there) and may restart the virtual machine once. Nothing on the Mac itself is touched.

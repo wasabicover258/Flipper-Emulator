@@ -16,13 +16,15 @@ On Windows, download `FlipperEmulator 13.7.exe`, double-click it and (if you lik
 - **Flipper OS + File Manager** - starts both and opens the OS and the file/app shelf in two browser tabs. Upload files from Windows, install your own Flipper app bundles and launch them under **Apps**.
 - **Flipper Zero emulator** - runs the real Flipper Zero firmware (STM32WB55) in Renode and shows it in a window that looks and works like the qFlipper desktop app: live screen with D-pad and keys, device information and a **file manager for the emulated SD card** (upload, download, rename, delete, new folders, backup and restore). It runs at real Flipper Zero speed, so a normal click is a short press and only a held key is a long press.
 
-**New in 14.x: macOS (experimental, development build).** Download `FlipperEmulator-15.1.pkg`, double-click it and the installer puts Flipper Emulator into *Applications* with an icon on your desktop - same window, same buttons, same functions. See [macOS](#macos).
+**New in 14.x: macOS (experimental, development build).** Download `FlipperEmulator-16.0.pkg`, double-click it and the installer puts Flipper Emulator into *Applications* with an icon on your desktop - same window, same buttons, same functions. See [macOS](#macos).
 
 **New in 13.x: Linux (experimental).** The same app now also runs on Linux (tested on Kali; Debian, Ubuntu, Arch and others, x86_64 and ARM64): same window, same buttons, same functions. Download the `.AppImage` for your PC and double-click it, and from then on it opens from its desktop icon like on Windows. See [Linux](#linux).
 
 New in 10.x and 11.x: choose the **colorway** of your Flipper One (Stock, Snow, Desert, EVA-01, Moss), install the app as a **real program** with an icon, let the **Check for updates** button fetch new versions from GitHub, and use the **Community & Feedback** button to report bugs, share ideas, ask questions or show what you built.
 
 > **Stable helper, experimental emulation:** 13.7 is the current release. It brings the Linux version, finds the newest Flipper OS image by itself and reads the root file system of the image directly, so newer Flipper OS builds start again (see [Version 13.7](#version-137-current-release)). The Windows app is otherwise unchanged from 12.2: on top of the program (`.exe`), colorways and in-app updates from 10.x it adds the **Community & Feedback** button: a direct way to write to the project on GitHub. It keeps everything from 9.1 (qFlipper-style Flipper Zero window), 8.0 (redesigned app window, one-click **Uninstall Everything**), 7.11 (real-time Flipper Zero emulation) and 6.6 (app shelf, factory reset). Earlier releases remain available as `.bat` files. The real-OS mode itself remains experimental because QEMU emulates hardware the image was not built for.
+
+> **Development build 16.0:** the **Wi-Fi network of your PC** now also shows up in the Flipper's *Settings > Wi-Fi* (same name, on Windows and Linux also the same password). The Flipper is not connected automatically: you choose the network yourself, like on a real device (see [Wi-Fi of your PC in the Flipper](#wi-fi-of-your-pc-in-the-flipper) and [Version 16.0](#version-160-development-build-wi-fi-of-the-pc)).
 
 > **Development build 15.1:** fixes the first installation with the newest Flipper OS: it stopped right after *"Looking for the FlipCTL preview"*, because Flipper Devices removed the preview from the images on 18 December 2026. 15.1 then downloads it from GitHub and checks it (see [Version 15.1](#version-151-development-build-flipctl-preview-download)).
 
@@ -57,6 +59,7 @@ New in 10.x and 11.x: choose the **colorway** of your Flipper One (Stock, Snow, 
 - [Flipper Zero Emulator](#flipper-zero-emulator)
 - [Internet Access (NAT)](#internet-access-nat)
 - [Terminal](#terminal)
+- [Wi-Fi of your PC in the Flipper](#wi-fi-of-your-pc-in-the-flipper)
 - [How It Works](#how-it-works)
 - [What Gets Installed](#what-gets-installed)
 - [Uninstalling](#uninstalling)
@@ -66,6 +69,7 @@ New in 10.x and 11.x: choose the **colorway** of your Flipper One (Stock, Snow, 
 - [Security Note](#security-note)
 - [Linux](#linux)
 - [macOS](#macos)
+- [Version 16.0 (development build, Wi-Fi of the PC)](#version-160-development-build-wi-fi-of-the-pc)
 - [Version 15.1 (development build, FlipCTL preview download)](#version-151-development-build-flipctl-preview-download)
 - [Version 15.0 (development build, Terminal)](#version-150-development-build-terminal)
 - [Version 14.5 (development build, Windows QEMU download)](#version-145-development-build-windows-qemu-download)
@@ -318,6 +322,7 @@ The program (and the `.bat`) accepts these command-line arguments:
 | `files` | Start the real OS if needed, start the File Manager, and open both in two browser tabs. |
 | `backup` | Open the PC file backup folder in Explorer. |
 | `terminal` | Open a command line inside the running real Flipper OS (see [Terminal](#terminal)). |
+| `wifi off` / `wifi on` | Stop / start offering the Wi-Fi network of this PC in the Flipper (see [Wi-Fi of your PC in the Flipper](#wi-fi-of-your-pc-in-the-flipper)). |
 | `log` | Show the last lines of the preview server log. |
 | `wipe` | Uninstall Everything: remove all data, as the button in the window does (asks for confirmation). |
 | `uninstall` | Remove everything without asking for confirmation. The latest File Manager files are backed up first. |
@@ -516,6 +521,27 @@ Notes:
 - The terminal works only while the real Flipper OS is running (not with the FlipCTL preview, which is not a full system).
 - A Flipper OS that was started by an older version has no terminal port. Stop it once and start it again with 15.0.
 - After a new Flipper OS image (Reinstall, Reset, newer build) the key is added again automatically and the new host key is accepted on the first connection.
+
+---
+
+## Wi-Fi of your PC in the Flipper
+
+Since 16.0 the real Flipper OS shows the **Wi-Fi network your PC is connected to** in *Settings > Wi-Fi*, with the same name. The Flipper is **not** connected to it automatically: you open the Wi-Fi settings on the Flipper, choose the network and enter its password, exactly like on a real Flipper One.
+
+1. Start **Real Flipper OS** while your PC is connected to Wi-Fi. The first time, the program prepares a Wi-Fi driver for the Flipper (see below); this takes a few minutes once.
+2. On the Flipper, open *Settings > Wi-Fi*. Your network appears in the list.
+3. Choose it and enter the password of your Wi-Fi. The Flipper connects and gets an address; internet works through it.
+
+How it works:
+
+- QEMU cannot emulate a Wi-Fi chip, and the Flipper OS kernel has no simulated one. The program therefore builds the Linux driver **`mac80211_hwsim`** (simulated Wi-Fi radios) once for the exact kernel of your Flipper OS image: it downloads only the needed part of Flipper Devices' own kernel source (`flipperdevices/flipper-linux-kernel`, about 40 MB) at the commit the image was built from - git checks every file against that commit - and uses the image's own kernel configuration. Nothing of the kernel itself is changed.
+- Inside the Flipper OS the driver creates two radios: one is the Flipper's own Wi-Fi (managed by NetworkManager, like a real Wi-Fi chip), the other one is a small access point with the name of your PC's network in a separate network namespace, with DHCP and internet through the emulator. It never reaches your real Wi-Fi or any other device: it exists only inside the emulator.
+- **Password:** on Windows and Linux the program reads the password of the network from the system (Windows profile export, NetworkManager), so the same password works in the Flipper. It is stored only inside the Flipper OS image on your PC (readable only by root inside the emulator), as the derived WPA key. If the system does not give it out (for example Windows without administrator rights in some setups, or a company login), the network in the Flipper has no password. **On the Mac** only the name is read (the Keychain would ask for your password every time), so the network there has no password.
+- **Windows:** the driver is built in the private Linux environment (WSL); the compiler and tools are installed there once (about 300 MB).
+- **Linux:** the compiler for ARM64 and the build tools are installed once through the administrator helper (apt, pacman or dnf; new helper commands `wifi-info`, `wifi-deps`, `guest-wifi on|off`).
+- If the network or its password changes on your PC, the next start of the real Flipper OS updates it. A new Flipper OS image with a new kernel builds the driver again automatically.
+- If anything fails, the real Flipper OS still starts normally - just without Wi-Fi (internet over the emulated Ethernet works as before).
+- **Turn it off:** `FlipperEmulator.exe wifi off` (Windows) or `flipper-emulator wifi off` (Linux); on the Mac create an empty file named `wifi-off` in `~/Library/Application Support/FlipperOneDemo`. The network is removed from the Flipper OS at the next start. `wifi on` turns it on again.
 
 ---
 
@@ -837,6 +863,33 @@ Since version **14.0** Flipper Emulator also runs on the Mac (experimental). The
 **Why "Open Anyway"?** Apple only lets installers open without a warning if they are signed and notarized with a paid Apple Developer account. This community project does not have one. You can check the file yourself: `shasum -a 256 ~/Downloads/FlipperEmulator-14.5.pkg` must show the checksum from `SHA256SUMS.txt`. Everything the installer and the app download is pinned to an exact checksum, and Multipass is only installed if it carries Canonical's Apple signature (details in [SECURITY.md](SECURITY.md)).
 
 **Source:** the Mac app (Python), the install script and the build tools are in `FlipperEmulator 14.5 macOS source.zip` next to the installer; the package itself is built on Linux without Mac tools.
+
+---
+
+## Version 16.0 (development build, Wi-Fi of the PC)
+
+Version **16.0** brings the **Wi-Fi network of your PC into the Flipper's Wi-Fi settings** (Windows, Linux and macOS). It shows up in *Settings > Wi-Fi* with the same name; the Flipper only connects when you choose it. Suggested by a tester. Details in [Wi-Fi of your PC in the Flipper](#wi-fi-of-your-pc-in-the-flipper).
+
+- **New:** simulated Wi-Fi in the real Flipper OS (Linux driver `mac80211_hwsim`, built once for the kernel of the image from Flipper Devices' kernel source) with an access point that has the name and - on Windows and Linux - the password of your PC's network, with DHCP and internet.
+- **New commands:** `wifi off` and `wifi on`.
+- **Linux:** three new commands of the administrator helper, so Linux asks once for your password after the update; the first start with Wi-Fi installs an ARM64 compiler and build tools.
+- Everything else is unchanged from 15.1 (Terminal, preview download).
+
+What was tested: building the driver with the scripts of all three versions for the kernel of the current Flipper OS (7.4.0-rc6, commit `a522a63`), as root in the Windows Linux environment and as a normal user on Linux; writing it and the access point into a btrfs test image and removing it again (Windows script and Linux helper, links in the image are refused); reading the network and password from Windows profile files and from NetworkManager; the access point configuration with wpa_supplicant; PowerShell syntax and the `.exe` content. **Not tested yet:** the Wi-Fi inside a running Flipper OS (loading the driver, the network in the Flipper's Wi-Fi list, connecting) - that needs the real image in QEMU, which could not be run here. Please report how it behaves.
+
+SHA-256 of the build files (also in `SHA256SUMS.txt`):
+
+| File | SHA-256 |
+|---|---|
+| `FlipperEmulator 16.0.exe` | `E4CE8DBF39F34384EF38D97D009984D1764875F57CB0219AD8152F98BD420B5B` |
+| `FlipperEmulator 16.0.bat` | `E28B958A36E815D20F72117243030B0E8A3224C3B03F11A3CC861AB96B6F2607` |
+| `FlipperEmulator 16.0.sh` | `1C1F7F782F1314C2B5F06FBDEC6CC82148023BC02135010EB2174DFAF227E033` |
+| `FlipperEmulator-16.0-x86_64.AppImage` | `2A61522F49F05834FA821E8911A5D24C237A7EF63C8ECF90BD644C30DBF30680` |
+| `FlipperEmulator-16.0-aarch64.AppImage` | `90E5DD3DFD264004925485233BA6AABAE648F636F12D614E35510474D7EB03D8` |
+| `FlipperEmulator-16.0.pkg` | `E9E770E66563DCE4F7CE955DF913E20F47A05DFC9EC048216F1A67BA0F8FF1FC` |
+| `FlipperEmulator 16.0 macOS source.zip` | `2A49E92963072B6702FD91BCF6D7A6D36716A95F6CAAB8130E755D234DA1C31D` |
+
+The files are in `DevBuilds/FlipperEmulator 16.0`.
 
 ---
 

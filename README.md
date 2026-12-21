@@ -16,7 +16,7 @@ On Windows, download `FlipperEmulator 13.7.exe`, double-click it and (if you lik
 - **Flipper OS + File Manager** - starts both and opens the OS and the file/app shelf in two browser tabs. Upload files from Windows, install your own Flipper app bundles and launch them under **Apps**.
 - **Flipper Zero emulator** - runs the real Flipper Zero firmware (STM32WB55) in Renode and shows it in a window that looks and works like the qFlipper desktop app: live screen with D-pad and keys, device information and a **file manager for the emulated SD card** (upload, download, rename, delete, new folders, backup and restore). It runs at real Flipper Zero speed, so a normal click is a short press and only a held key is a long press.
 
-**New in 14.x: macOS (experimental, development build).** Download `FlipperEmulator-16.6.pkg`, double-click it and the installer puts Flipper Emulator into *Applications* with an icon on your desktop - same window, same buttons, same functions. See [macOS](#macos).
+**New in 14.x: macOS (experimental, development build).** Download `FlipperEmulator-16.7.pkg`, double-click it and the installer puts Flipper Emulator into *Applications* with an icon on your desktop - same window, same buttons, same functions. See [macOS](#macos).
 
 **New in 13.x: Linux (experimental).** The same app now also runs on Linux (tested on Kali; Debian, Ubuntu, Arch and others, x86_64 and ARM64): same window, same buttons, same functions. Download the `.AppImage` for your PC and double-click it, and from then on it opens from its desktop icon like on Windows. See [Linux](#linux).
 
@@ -24,7 +24,7 @@ New in 10.x and 11.x: choose the **colorway** of your Flipper One (Stock, Snow, 
 
 > **Stable helper, experimental emulation:** 13.7 is the current release. It brings the Linux version, finds the newest Flipper OS image by itself and reads the root file system of the image directly, so newer Flipper OS builds start again (see [Version 13.7](#version-137-current-release)). The Windows app is otherwise unchanged from 12.2: on top of the program (`.exe`), colorways and in-app updates from 10.x it adds the **Community & Feedback** button: a direct way to write to the project on GitHub. It keeps everything from 9.1 (qFlipper-style Flipper Zero window), 8.0 (redesigned app window, one-click **Uninstall Everything**), 7.11 (real-time Flipper Zero emulation) and 6.6 (app shelf, factory reset). Earlier releases remain available as `.bat` files. The real-OS mode itself remains experimental because QEMU emulates hardware the image was not built for.
 
-> **Development build 16.6:** sound is now checked from end to end (audio server, speaker, does the card really play) with the reason shown in the Hardware tab, Bluetooth says why it cannot attach and the PC repairs its share before each start, a **Save diagnostics** button, and MP4 Player 1.1 keeps the picture moving even when the sound does not play. See [Version 16.6](#version-166-development-build-sound-and-bluetooth-checks-diagnostics).
+> **Development build 16.7:** Bluetooth with one click: **Set up** in the Hardware tab asks Windows once (Yes/No) and hands the PC's Bluetooth adapter to the Flipper; **Give back to Windows** undoes it with one click. The sound now starts at 100 % instead of 40 %. See [Version 16.7](#version-167-development-build-bluetooth-with-one-click-and-back).
 
 > **Development build 16.2:** the File Manager has a new **Hardware** tab: speakers, microphone, Wi-Fi, Bluetooth and the network cable of the emulated Flipper in one place - what works, why something does not, and switches to turn each one on or off. See [Hardware tab](#hardware-tab) and [Version 16.2](#version-162-development-build-hardware-tab).
 
@@ -77,6 +77,7 @@ New in 10.x and 11.x: choose the **colorway** of your Flipper One (Stock, Snow, 
 - [Security Note](#security-note)
 - [Linux](#linux)
 - [macOS](#macos)
+- [Version 16.7 (development build, Bluetooth with one click and back)](#version-167-development-build-bluetooth-with-one-click-and-back)
 - [Version 16.6 (development build, sound and Bluetooth checks, diagnostics)](#version-166-development-build-sound-and-bluetooth-checks-diagnostics)
 - [Version 16.5 (development build, sound fix, MP4 Player and Bluetooth apps)](#version-165-development-build-sound-fix-mp4-player-and-bluetooth-apps)
 - [Version 16.4 (development build, plug and play sound and Bluetooth)](#version-164-development-build-plug-and-play-sound-and-bluetooth)
@@ -578,7 +579,7 @@ Since 16.1 the real Flipper OS plays its sound (videos, games, system sounds) on
 
 QEMU cannot emulate a Bluetooth chip, and a simulated one could not reach your real Bluetooth devices. 16.1 can therefore hand the **Bluetooth adapter of your PC** to the emulated Flipper.
 
-**Since 16.4 (easiest):** open the **Hardware** tab of the File Manager and click **Set up** under Bluetooth. Then install the **Bluetooth** app from the Apps tab (16.5) to pair and connect devices on the Flipper. Flipper Emulator does the rest: it installs usbipd-win if needed, picks the Bluetooth adapter, shares it (Windows asks for administrator rights) and the running Flipper attaches it right away - no restart.
+**Since 16.7 (easiest):** open the **Hardware** tab of the File Manager and click **Set up** under Bluetooth. Windows asks once (Yes/No); with Yes the adapter belongs to the Flipper until you click **Give back to Windows** (also in the Start menu: *Flipper Bluetooth - give back to Windows*, and done automatically by *Uninstall*). While the Flipper has it, Windows cannot use it, so Bluetooth devices of the PC disconnect. Then install the **Bluetooth** app from the Apps tab (16.5) to pair and connect devices on the Flipper. Flipper Emulator does the rest: it installs usbipd-win if needed, picks the Bluetooth adapter, shares it (Windows asks for administrator rights) and the running Flipper attaches it right away - no restart.
 
 The older way still works:
 
@@ -931,6 +932,31 @@ Since version **14.0** Flipper Emulator also runs on the Mac (experimental). The
 **Why "Open Anyway"?** Apple only lets installers open without a warning if they are signed and notarized with a paid Apple Developer account. This community project does not have one. You can check the file yourself: `shasum -a 256 ~/Downloads/FlipperEmulator-14.5.pkg` must show the checksum from `SHA256SUMS.txt`. Everything the installer and the app download is pinned to an exact checksum, and Multipass is only installed if it carries Canonical's Apple signature (details in [SECURITY.md](SECURITY.md)).
 
 **Source:** the Mac app (Python), the install script and the build tools are in `FlipperEmulator 14.5 macOS source.zip` next to the installer; the package itself is built on Linux without Mac tools.
+
+---
+
+## Version 16.7 (development build, Bluetooth with one click and back)
+
+Tested together on the developer's PC (usbipd-win 5.3, Intel Bluetooth): the Flipper could not attach the adapter (*"Device busy"*) because **Windows refused to let go of it** while one of its own Bluetooth devices (here: headphones) was connected - usbipd's event log showed *CR_REMOVE_VETOED: PNP_VetoOutstandingOpen*. A normal usbipd share only works when nothing is connected to Windows over Bluetooth, which is why it sometimes worked and sometimes not.
+
+- **Set up = one Windows prompt.** The Hardware tab's **Set up** (or **Hand over**, when Windows still holds the adapter) asks Windows once for administrator rights (Yes/No). With Yes, Flipper Emulator installs usbipd-win if needed and hands the adapter over completely (`usbipd bind --force`: usbipd's own driver takes the adapter, so Windows cannot hold on to it). No changes nothing. Both steps run in one elevated PowerShell whose fixed script is passed inline, never from a file.
+- **Give back to Windows = one click.** In the Hardware tab (and in the Start menu, and automatically when uninstalling): one Windows prompt, then `usbipd unbind` gives the adapter back to Windows' own driver - exactly as before. Without the emulator running, the Start menu entry *Flipper Bluetooth - give back to Windows* does the same. As a last resort, `usbipd unbind --all` in an administrator PowerShell undoes every usbipd change.
+- **No more prompts at start.** Earlier versions could ask for administrator rights while starting; now only your own click does.
+- **Sound at 100 %:** the audio server of Flipper OS starts a new speaker at 40 %, which was very quiet. 16.7 starts it at 100 % (a volume you chose yourself is kept).
+
+SHA-256 of the build files (also in `SHA256SUMS.txt`):
+
+| File | SHA-256 |
+|---|---|
+| `FlipperEmulator 16.7.exe` | `70F40BDF9E9F6E8594CC11FA594F572F4F8000A9E5FF8183CDBE7732752E50C0` |
+| `FlipperEmulator 16.7.bat` | `F890C69107001D11FB9BDECB1CAEA910673242926F00B4C75F2820EB0374B2D8` |
+| `FlipperEmulator 16.7.sh` | `4B75E28A0319DDD97421431A7FE0CF67A072AF9BD51960AC6924BE33B5C98795` |
+| `FlipperEmulator-16.7-x86_64.AppImage` | `EF024B1E5EC4A7FFF2508ADAC6602E6E9A58A098B612A7BEB1E9906C1645A975` |
+| `FlipperEmulator-16.7-aarch64.AppImage` | `FAB60362F6B71248F2F1404BAF5E4FE6E54B5466FA436A6BBF125D7FCE14E581` |
+| `FlipperEmulator-16.7.pkg` | `F8F764FF734DF305E8BDBF990620BD002EE1089A4D5CAA6C3B46E3DFFA91C057` |
+| `FlipperEmulator 16.7 macOS source.zip` | `950C3D7B8F89842C603744859B2E0C2B41DB1E4D8DE9C8AFC38687D41CA26721` |
+
+The files are in `DevBuilds/FlipperEmulator 16.7`.
 
 ---
 

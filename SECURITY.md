@@ -6,10 +6,11 @@ Flipper Emulator is an unofficial community project. It sets up emulators and do
 
 | Version | Security fixes |
 |---|---|
-| 16.6 (development build) and newer | yes |
-| 16.5 (development build) | no, update to 16.6 |
-| 16.4 (development build) | no, update to 16.6 |
-| 16.3 (development build) | no, update to 16.6 |
+| 16.7 (development build) and newer | yes |
+| 16.6 (development build) | no, update to 16.7 |
+| 16.5 (development build) | no, update to 16.7 |
+| 16.4 (development build) | no, update to 16.7 |
+| 16.3 (development build) | no, update to 16.7 |
 | 16.2 (development build) | yes |
 | 16.1 (development build) | yes |
 | 16.0 (development build) | yes |
@@ -45,6 +46,7 @@ What the program protects against:
 | Bluetooth "Set up" button (since 16.4, Windows) | The tab only sets a flag in the File Manager (token-protected). The app window on the PC asks `GET /api/hw/pc` on `127.0.0.1` for this flag; it never runs anything the page sends. It then runs the same steps as `FlipperEmulator.exe bluetooth` (winget package `dorssel.usbipd-win`, `usbipd bind` with a Windows administrator prompt) and answers with the token of the page (`POST /api/hw/pc-bt`). The File Manager accepts only a USB bus id matching `^[0-9]{1,3}-[0-9]{1,3}(\.[0-9]{1,3}){0,5}$` and passes it on as `btid <busid>`; the root service checks the same pattern again. |
 | Apps MP4 Player and Bluetooth (since 16.5, AppCatalogue) | Run as user `user` like every Flipper app, with no rights of their own. MP4 Player only reads files and plays them (FFmpeg decoders only, no network). Bluetooth runs the BlueZ tool `bluetoothctl` of Flipper OS directly (no shell); a device address from BlueZ is only passed on after it is checked to have the form `XX:XX:XX:XX:XX:XX`. Sources and build scripts are in `AppCatalogue-Quellen`. |
 | Save diagnostics (since 16.6) | The Hardware tab (token-protected) writes the single word `diag` into the request file; the root service of the emulator then writes a text file with system state and service logs of the emulated Flipper into `/home/user/Files` (owned by `user`). It contains no passwords, but the saved Wi-Fi network name of the PC and local addresses: look at it before sharing it. Before each start on Windows, the emulator checks its usbipd share (`usbipd list`, `detach`, and `bind` or starting the usbipd service with a Windows administrator prompt). |
+| Bluetooth hand-over (since 16.7, Windows) | Only a click of the user in the Hardware tab (or the Start menu) starts it; the page only sets a flag that the app window on the PC reads. One elevated PowerShell (Windows prompt) runs a fixed script passed inline with `-EncodedCommand` (no script file that another program could change); the only values put into it are the mode (`take`/`give`), a USB bus id checked against `^[0-9]{1,3}-[0-9]{1,3}(\.[0-9]{1,3}){0,5}$` and the path of its result file. `take` installs usbipd-win with winget if missing (package `dorssel.usbipd-win`) and runs `usbipd bind --force`; `give` runs `usbipd unbind`. Undo by hand: `usbipd unbind --all` as administrator. |
 | Self-update | Only release files of this repository (`github.com/<repo>/releases/download/...`), and only with the SHA-256 that GitHub publishes for the file. Without a published checksum the update is refused. |
 | Linux administrator helper | See below. |
 
@@ -93,7 +95,7 @@ Archives are unpacked with path checks (no "zip slip").
 
 ### macOS (since 14.0, experimental)
 
-- `FlipperEmulator-<version>.pkg` is **not signed or notarized** (that needs a paid Apple Developer account). macOS therefore blocks it at the first double-click and you allow it once under *System Settings > Privacy & Security > Open Anyway*. Check the SHA-256 against `SHA256SUMS.txt` first: `shasum -a 256 FlipperEmulator-16.6.pkg`.
+- `FlipperEmulator-<version>.pkg` is **not signed or notarized** (that needs a paid Apple Developer account). macOS therefore blocks it at the first double-click and you allow it once under *System Settings > Privacy & Security > Open Anyway*. Check the SHA-256 against `SHA256SUMS.txt` first: `shasum -a 256 FlipperEmulator-16.7.pkg`.
 - The package contains only the program files (Python code, pictures, fonts, the Linux installer for the virtual machine) and an install script, no Mac programs. The script runs as root during the installation: it downloads Python and Qt for Python with fixed checksums, puts `Flipper Emulator.app` into `/Applications`, a link on the desktop of the logged-in user, and logs every step to `/var/log/flipper-emulator-install.log`. Nothing is installed as a background service.
 - The Linux parts run in a private Ubuntu virtual machine ("flipperone") managed by Multipass, the Mac counterpart of WSL. The app talks to it only over SSH with its own key (`~/Library/Application Support/FlipperOneDemo/vm/id_ed25519`, created on the Mac) and forwards the local ports to `127.0.0.1` on the Mac. The virtual machine's network is only reachable from this Mac. Inside it the same Linux version of Flipper Emulator runs with all protections listed above.
 - To clean up after an interrupted run, the app stops its own unfinished actions and the administrator helper inside the virtual machine (as the VM's default user `ubuntu`, which has administrator rights there) and may restart the virtual machine once. Nothing on the Mac itself is touched.

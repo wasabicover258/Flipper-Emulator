@@ -66,7 +66,7 @@ name = "MP4 Player"
 icon = "mp4-player.png"
 wayland = "./AppRun"
 EOF
-pack mp4-player "MP4 Player" 1.0 "Plays videos with sound on the Flipper One"
+pack mp4-player "MP4 Player" 1.1 "Plays videos with sound on the Flipper One"
 
 # --- Bluetooth
 A=$W/bluetooth.AppDir; mkdir -p "$A/usr/bin"

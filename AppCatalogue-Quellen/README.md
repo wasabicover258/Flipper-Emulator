@@ -4,7 +4,7 @@ Apps for the Flipper One in the Flipper Emulator, offered in the **Apps** tab of
 
 | App | File | Source |
 |---|---|---|
-| MP4 Player 1.0 | `AppCatalogue/MP4-Player-1.0-aarch64.AppImage` | `mp4-player/` |
+| MP4 Player 1.1 | `AppCatalogue/MP4-Player-1.1-aarch64.AppImage` | `mp4-player/` |
 | Bluetooth 1.0 | `AppCatalogue/Bluetooth-1.0-aarch64.AppImage` | `bluetooth/` |
 
 Both are small C programs (MIT license) that draw on the panel (256x144) through the SDL2 of

@@ -27,7 +27,7 @@
 #include <libswresample/swresample.h>
 #include <libswscale/swscale.h>
 
-#define VERSION "1.0"
+#define VERSION "1.1"
 #define MAXF 500
 
 /* ---- file list ------------------------------------------------------------------------ */
@@ -77,37 +77,77 @@ static SDL_AudioDeviceID adev;
 static SDL_AudioSpec aspec;
 static char snd_state[160] = "Sound: not started";
 
+/* number of the emulator's sound card, for ALSA straight on the card */
+static int virtio_card(void) {
+    FILE *f = fopen("/proc/asound/cards", "r");
+    char l[256]; int n = -1;
+    if (!f) return -1;
+    while (fgets(l, sizeof l, f)) {
+        int c;
+        if (sscanf(l, " %d [", &c) == 1 && strcasestr(l, "virtio")) { n = c; break; }
+    }
+    fclose(f);
+    return n;
+}
+
+/* opening a device is not enough: some ways open fine and then never play (no speaker
+ * behind them). Queue a little silence and see whether it is taken. */
+static int device_plays(void) {
+    Uint32 bytes = (Uint32)(aspec.freq * aspec.channels * 2 * 4 / 10);   /* 0.4 s */
+    void *z = calloc(1, bytes);
+    if (!z) return 0;
+    pSDL_QueueAudio(adev, z, bytes);
+    free(z);
+    pSDL_PauseAudioDevice(adev, 0);
+    Uint32 start = pSDL_GetTicks();
+    while (pSDL_GetTicks() - start < 1500) {
+        if (pSDL_GetQueuedAudioSize(adev) + bytes / 4 < bytes) { pSDL_ClearQueuedAudio(adev); return 1; }
+        pSDL_Delay(50);
+    }
+    return 0;
+}
+
 static void sound_open(void) {
     ui_find_pipewire();
-    /* try the device's default first, then each driver SDL has */
-    /* the last one is ALSA straight on the emulator's sound card, for when no audio
-       server is reachable from the app */
-    const char *order[] = { NULL, "pipewire", "pulseaudio", "alsa", "alsa", NULL };
-    char tried[120] = "";
+    char plug[48] = "plughw:0,0";
+    int vc = virtio_card();
+    if (vc >= 0) snprintf(plug, sizeof plug, "plughw:%d,0", vc);
+    /* the device's default first, then each way SDL has; last ALSA straight on the
+       emulator's sound card, for when the audio server does not play */
+    const char *drv[] = { NULL, "pipewire", "pulseaudio", "alsa", "alsa" };
+    const char *dev_env[] = { NULL, NULL, NULL, NULL, plug };
+    char tried[140] = "";
     if (pSDL_InitSubSystem(SDL_INIT_AUDIO) != 0) {
         snprintf(snd_state, sizeof snd_state, "No sound: %s", pSDL_GetError());
         return;
     }
     for (int i = 0; i < 5; i++) {
-        if (i == 4) setenv("AUDIODEV", "plughw:0,0", 1);
+        if (dev_env[i]) setenv("AUDIODEV", dev_env[i], 1);
         if (i > 0) {
             pSDL_AudioQuit();
-            if (pSDL_AudioInit(order[i]) != 0) continue;
+            if (pSDL_AudioInit(drv[i]) != 0) continue;
         }
         SDL_AudioSpec want; memset(&want, 0, sizeof want);
         want.freq = 48000; want.format = AUDIO_S16SYS; want.channels = 2; want.samples = 1024;
         adev = pSDL_OpenAudioDevice(NULL, 0, &want, &aspec, SDL_AUDIO_ALLOW_FREQUENCY_CHANGE | SDL_AUDIO_ALLOW_CHANNELS_CHANGE);
-        const char *drv = pSDL_GetCurrentAudioDriver();
-        if (adev) {
-            snprintf(snd_state, sizeof snd_state, "Sound: %s, %d Hz", drv ? drv : "?", aspec.freq);
-            ui_log("audio: %s %d Hz %d ch", drv ? drv : "?", aspec.freq, aspec.channels);
-            pSDL_PauseAudioDevice(adev, 0);
+        const char *cur = pSDL_GetCurrentAudioDriver();
+        char name[64];
+        snprintf(name, sizeof name, "%s%s%s", cur ? cur : "?", dev_env[i] ? " " : "", dev_env[i] ? dev_env[i] : "");
+        if (adev && device_plays()) {
+            snprintf(snd_state, sizeof snd_state, "Sound: %s, %d Hz", name, aspec.freq);
+            ui_log("audio: %s %d Hz %d ch, plays", name, aspec.freq, aspec.channels);
             return;
         }
-        ui_log("audio %s: %s", drv ? drv : (order[i] ? order[i] : "default"), pSDL_GetError());
-        if (drv) { size_t l = strlen(tried); snprintf(tried + l, sizeof tried - l, "%s%s", l ? ", " : "", drv); }
+        if (adev) {
+            ui_log("audio %s: opens but does not play", name);
+            pSDL_CloseAudioDevice(adev); adev = 0;
+        } else {
+            ui_log("audio %s: %s", name, pSDL_GetError());
+        }
+        if (!strstr(tried, name)) { size_t l = strlen(tried); snprintf(tried + l, sizeof tried - l, "%s%s", l ? ", " : "", name); }
     }
-    snprintf(snd_state, sizeof snd_state, "No sound device (%s). Is the sound turned on in the File Manager's Hardware tab?", tried[0] ? tried : "no audio driver");
+    unsetenv("AUDIODEV");
+    snprintf(snd_state, sizeof snd_state, "No sound (tried %s). See the Hardware tab in the File Manager.", tried[0] ? tried : "nothing");
 }
 
 /* ---- player --------------------------------------------------------------------------- */
@@ -376,7 +416,7 @@ static void draw_player(Player *p, const char *name, int show_pic) {
         ui_fill(4, UI_H - 22, bar, 5, 255);
         snprintf(line, sizeof line, "%s %s / %s  Vol %d%%", p->paused ? "||" : ">", a, b, p->volume);
         ui_text(4, UI_H - 13, line, 255, UI_W - 8);
-        if (!adev && p->ai >= 0) { ui_fill(0, 0, UI_W, 12, 0); ui_text(2, 1, "No sound device - see Hardware tab", 255, UI_W - 4); }
+        if (!adev && p->ai >= 0) { ui_fill(0, 0, UI_W, 12, 0); ui_text(2, 1, snd_state, 255, UI_W - 4); }
     }
 }
 
@@ -399,6 +439,8 @@ static void play(const char *path, const char *name) {
     }
     ui_log("play %s (video %d, audio %d, %.1f s)", path, p.vi, p.ai, p.duration);
     int shown = 0;
+    unsigned last_q = 0;
+    double since = 0;
     for (;;) {
         int k;
         while ((k = ui_key()) != K_NONE) {
@@ -414,7 +456,32 @@ static void play(const char *path, const char *name) {
             if (k == K_UP && p.volume < 200) p.volume += 10;
             if (k == K_DOWN && p.volume > 0) p.volume -= 10;
         }
+        /* sound taken since the last round (measured before new sound is queued) */
+        if (adev && !p.paused) {
+            unsigned q0 = pSDL_GetQueuedAudioSize(adev);
+            if (q0 == 0 || q0 < last_q || since == 0) since = now_s();
+        }
         if (!p.paused) feed(&p);
+        /* sound that stops being taken would stop the picture too (the clock is the
+           sound): then go on without sound, on the wall clock */
+        /* test: MP4_TEST_STALL=1 stops the sound device after one second */
+        if (adev && getenv("MP4_TEST_STALL") && play_clock(&p) > 1.0) pSDL_PauseAudioDevice(adev, 1);
+        if (p.paused) since = 0;
+        if (adev && !p.paused && p.ai >= 0) {
+            unsigned q = pSDL_GetQueuedAudioSize(adev);
+            double t = now_s();
+            last_q = q;
+            if (q > 0 && t - since > 2.0) {
+                double c = play_clock(&p);
+                ui_log("audio stopped playing at %.1f s, going on without sound", c);
+                pSDL_ClearQueuedAudio(adev); pSDL_CloseAudioDevice(adev); adev = 0;
+                snprintf(snd_state, sizeof snd_state, "Sound stopped playing - the video goes on without it.");
+                p.overlay_until = t + 6;
+                p.wall_start = t - c;
+                swr_free(&p.swr);
+                since = 0;
+            }
+        }
         double clock = play_clock(&p);
         if (p.pic_ready && (p.paused || p.pic_pts <= clock + 0.02)) {
             draw_player(&p, name, 1);

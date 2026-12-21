@@ -16,7 +16,7 @@ On Windows, download `FlipperEmulator 13.7.exe`, double-click it and (if you lik
 - **Flipper OS + File Manager** - starts both and opens the OS and the file/app shelf in two browser tabs. Upload files from Windows, install your own Flipper app bundles and launch them under **Apps**.
 - **Flipper Zero emulator** - runs the real Flipper Zero firmware (STM32WB55) in Renode and shows it in a window that looks and works like the qFlipper desktop app: live screen with D-pad and keys, device information and a **file manager for the emulated SD card** (upload, download, rename, delete, new folders, backup and restore). It runs at real Flipper Zero speed, so a normal click is a short press and only a held key is a long press.
 
-**New in 14.x: macOS (experimental, development build).** Download `FlipperEmulator-16.5.pkg`, double-click it and the installer puts Flipper Emulator into *Applications* with an icon on your desktop - same window, same buttons, same functions. See [macOS](#macos).
+**New in 14.x: macOS (experimental, development build).** Download `FlipperEmulator-16.6.pkg`, double-click it and the installer puts Flipper Emulator into *Applications* with an icon on your desktop - same window, same buttons, same functions. See [macOS](#macos).
 
 **New in 13.x: Linux (experimental).** The same app now also runs on Linux (tested on Kali; Debian, Ubuntu, Arch and others, x86_64 and ARM64): same window, same buttons, same functions. Download the `.AppImage` for your PC and double-click it, and from then on it opens from its desktop icon like on Windows. See [Linux](#linux).
 
@@ -24,7 +24,7 @@ New in 10.x and 11.x: choose the **colorway** of your Flipper One (Stock, Snow, 
 
 > **Stable helper, experimental emulation:** 13.7 is the current release. It brings the Linux version, finds the newest Flipper OS image by itself and reads the root file system of the image directly, so newer Flipper OS builds start again (see [Version 13.7](#version-137-current-release)). The Windows app is otherwise unchanged from 12.2: on top of the program (`.exe`), colorways and in-app updates from 10.x it adds the **Community & Feedback** button: a direct way to write to the project on GitHub. It keeps everything from 9.1 (qFlipper-style Flipper Zero window), 8.0 (redesigned app window, one-click **Uninstall Everything**), 7.11 (real-time Flipper Zero emulation) and 6.6 (app shelf, factory reset). Earlier releases remain available as `.bat` files. The real-OS mode itself remains experimental because QEMU emulates hardware the image was not built for.
 
-> **Development build 16.5:** the real fix for the missing sound (the sound card now uses the modern virtio transport the Flipper OS driver needs), two new apps in the store - **MP4 Player** (videos with sound) and **Bluetooth** (pair and connect devices) - and *Try again* buttons in the Hardware tab. See [Version 16.5](#version-165-development-build-sound-fix-mp4-player-and-bluetooth-apps).
+> **Development build 16.6:** sound is now checked from end to end (audio server, speaker, does the card really play) with the reason shown in the Hardware tab, Bluetooth says why it cannot attach and the PC repairs its share before each start, a **Save diagnostics** button, and MP4 Player 1.1 keeps the picture moving even when the sound does not play. See [Version 16.6](#version-166-development-build-sound-and-bluetooth-checks-diagnostics).
 
 > **Development build 16.2:** the File Manager has a new **Hardware** tab: speakers, microphone, Wi-Fi, Bluetooth and the network cable of the emulated Flipper in one place - what works, why something does not, and switches to turn each one on or off. See [Hardware tab](#hardware-tab) and [Version 16.2](#version-162-development-build-hardware-tab).
 
@@ -77,6 +77,7 @@ New in 10.x and 11.x: choose the **colorway** of your Flipper One (Stock, Snow, 
 - [Security Note](#security-note)
 - [Linux](#linux)
 - [macOS](#macos)
+- [Version 16.6 (development build, sound and Bluetooth checks, diagnostics)](#version-166-development-build-sound-and-bluetooth-checks-diagnostics)
 - [Version 16.5 (development build, sound fix, MP4 Player and Bluetooth apps)](#version-165-development-build-sound-fix-mp4-player-and-bluetooth-apps)
 - [Version 16.4 (development build, plug and play sound and Bluetooth)](#version-164-development-build-plug-and-play-sound-and-bluetooth)
 - [Version 16.3 (development build, driver build fix)](#version-163-development-build-driver-build-fix)
@@ -145,7 +146,7 @@ The File Manager looks like the qFlipper desktop app (black window, amber frame,
 - **Apps:** the **app store** lists every `.AppImage` from the folders `AppCatalogue` and `AppCatalogue/OSINT` of the GitHub repository (by default `wasabicover258/Flipper-Emulator`, another repository can be tried with `?repo=owner/name` behind the page address). Click **Install** and the app is downloaded by your PC, checked (it must be a type-2 AppImage built for ARM64) and installed into Flipper OS; it then shows up under **Apps**. Installed apps are listed on the right with a **Remove** button, a changed file on GitHub shows **Update**, and apps built for a PC (x86-64) are marked **PC only** and cannot be installed. **Import app (since 12.2):** an `.AppImage` that is not in the store, for example one you received from a friend or built yourself, can be installed straight from your PC: click **Import AppImage…** in the box above the installed apps and choose the file (several at once are possible), or simply **drop the file onto the Apps tab**. The page checks the file (it must be a type-2 AppImage built for ARM64), tells you in plain words if something is wrong (for example that it is built for a PC, or that the download is damaged), asks before it replaces an app of the same name, shows the progress and installs it into Flipper OS; it then shows up under **Apps**. You can still put an `.AppImage` into `/home/user/Apps` by hand, the import just saves that step. The store list is a scrollable window of its own with a search field and the filters *All*, *Apps*, *OSINT* and *Not installed*; it loads 60 rows at a time, so hundreds of apps stay fast. If GitHub does not answer, the store first tries a mirror (jsDelivr) and otherwise shows the list saved last time, together with a message that says whether it is a temporary GitHub problem, your internet connection or a missing folder.
 - **Microphone:** switch on **Turn on microphone** and allow the browser to use your PC microphone. The File Manager page converts the sound to 16 kHz, 16 bit, mono and hands it to a small virtual-microphone service inside Flipper OS (`http://127.0.0.1:8898/api/mic/pull?after=<position>`, status at `/api/mic/status`). Apps in Flipper OS read the sound from there; the service only answers to local addresses. **Keep the File Manager tab open** while an app uses the microphone. If the browser delivers only silence for a few seconds, the page says so and suggests choosing another microphone. The virtual machine has no sound card, so built-in programs that look for a sound card (for example the *Voice recorder*) still report that no input device was found; only apps that use the virtual microphone hear your voice.
 - **Mic test app:** `Mic-Test-1.0-aarch64.AppImage` in the `AppCatalogue` folder shows the level of the PC microphone and records while you hold the **A** key (a short tap on **A** or the key **B** starts and stops a recording). Recordings are saved as `mic-test-<date>.wav` in your Files and can be played in the **Files** tab. The source and a GitHub workflow that builds the app are in `AppCatalogue-Quellen/mic-test`.
-- **MP4 Player app (since 16.5):** `MP4-Player-1.0-aarch64.AppImage` plays videos (MP4, MKV, WebM, MOV, AVI, MP3 ...) from your Files with sound on the PC speakers. It comes with a 12-second sample video that plays a tone on the left speaker, then the right, then both. Up/Down choose, Ok plays; while playing Ok pauses, Left/Right jump 10 s, Up/Down change the volume, Back returns to the list. Nothing to install on the Flipper: the decoder (a small LGPL build of FFmpeg) is inside the app. Source: `AppCatalogue-Quellen/mp4-player`.
+- **MP4 Player app (since 16.5):** `MP4-Player-1.1-aarch64.AppImage` plays videos (MP4, MKV, WebM, MOV, AVI, MP3 ...) from your Files with sound on the PC speakers. It comes with a 12-second sample video that plays a tone on the left speaker, then the right, then both. Up/Down choose, Ok plays; while playing Ok pauses, Left/Right jump 10 s, Up/Down change the volume, Back returns to the list. Nothing to install on the Flipper: the decoder (a small LGPL build of FFmpeg) is inside the app. Before it plays, 1.1 checks which sound output really plays (PipeWire, PulseAudio, ALSA, or ALSA straight on the emulator's sound card) and shows it in the list; if the sound stops being taken, the video goes on without it instead of freezing. Source: `AppCatalogue-Quellen/mp4-player`.
 - **Bluetooth app (since 16.5):** `Bluetooth-1.0-aarch64.AppImage` scans for Bluetooth devices and pairs, connects, disconnects and forgets them, using the PC's Bluetooth adapter that the emulator hands over (Hardware tab > Bluetooth > Set up, Windows). Headphones and speakers then play the Flipper's sound. Source: `AppCatalogue-Quellen/bluetooth`.
 
 ---
@@ -930,6 +931,33 @@ Since version **14.0** Flipper Emulator also runs on the Mac (experimental). The
 **Why "Open Anyway"?** Apple only lets installers open without a warning if they are signed and notarized with a paid Apple Developer account. This community project does not have one. You can check the file yourself: `shasum -a 256 ~/Downloads/FlipperEmulator-14.5.pkg` must show the checksum from `SHA256SUMS.txt`. Everything the installer and the app download is pinned to an exact checksum, and Multipass is only installed if it carries Canonical's Apple signature (details in [SECURITY.md](SECURITY.md)).
 
 **Source:** the Mac app (Python), the install script and the build tools are in `FlipperEmulator 14.5 macOS source.zip` next to the installer; the package itself is built on Linux without Mac tools.
+
+---
+
+## Version 16.6 (development build, sound and Bluetooth checks, diagnostics)
+
+A diagnostics file from 16.5 showed: the sound card now works in the Flipper (the 16.5 fix was right), but nothing played and the MP4 Player froze; Bluetooth never attached, without saying why.
+
+- **Sound, checked end to end:** at every start the Flipper now checks the whole way of the sound and starts what is missing: the session manager (WirePlumber), a speaker ("sink") made of the emulator's sound card (it becomes the default speaker), and whether the card really plays (1.5 s of silence, watching the card's position). The Hardware tab shows the result: *on*, *no speaker* (the audio server has none for the card) or *stuck* (QEMU on the PC does not take the sound). **Try again** runs the check again.
+- **MP4 Player 1.1:** it used the sound output as its clock, so a sound output that opens but never plays froze the picture too. It now tests each sound output before using it, and if the sound stops, the video goes on without it and says so.
+- **Bluetooth:** the Hardware tab now shows why the adapter does not attach (usbipd on the PC does not answer, the PC does not offer the adapter, or the exact error), and a second click no longer interrupts an attempt that is still running. Before each start, Windows repairs the share: it frees an adapter still marked *Attached* from the last run, shares it again if the share was removed, follows the adapter to its new bus id if it was plugged into another USB port, and starts the usbipd service if it is stopped.
+- **Save diagnostics:** a button in the Hardware tab writes everything needed to find a problem (sound, Bluetooth, network, service logs, app logs) to `Files/diagnose-<date>.txt`, to download in the Files tab.
+
+Known: the Wi-Fi of the PC has no internet inside the Flipper (*"no uplink"*), because the Flipper OS kernel has no `veth` driver; choosing the network works.
+
+SHA-256 of the build files (also in `SHA256SUMS.txt`):
+
+| File | SHA-256 |
+|---|---|
+| `FlipperEmulator 16.6.exe` | `B447C2EC502A9659C5CD9E850AEDA113C0E39A12F11152D63E0938BD47D680DF` |
+| `FlipperEmulator 16.6.bat` | `4C82B8DAD972CC8960A586BC3F37930080CE11A6E5C018E8E991BBA56C98520D` |
+| `FlipperEmulator 16.6.sh` | `2E5BF6E49F2E84BF493A353BF28A2CC0AC855039E84F91B0BB6A59F7AE3EDC60` |
+| `FlipperEmulator-16.6-x86_64.AppImage` | `943EB5E9A677DFF4BB5563AC6987A1DBFC7219203CFEB7C7361F9C543E4D5906` |
+| `FlipperEmulator-16.6-aarch64.AppImage` | `3D1F17CC0843B2C884F3D086FCC5E3CB43E4FC003CE68D89C1A5F0A206A86C3E` |
+| `FlipperEmulator-16.6.pkg` | `48697F01598EFF4C06E419368F01572DED8BC8E818ECFFC9FE146811A6369F8E` |
+| `FlipperEmulator 16.6 macOS source.zip` | `F2BAA3950499B08D2834E37A9401C1AA3055DA3B10F6375B242CC57759BD20D2` |
+
+The files are in `DevBuilds/FlipperEmulator 16.6`. `AppCatalogue/MP4-Player-1.1-aarch64.AppImage`: SHA-256 `D8C5527992583AF1C565A13280832B3C60B0366D06018703EB217AED69F1CE5A`.
 
 ---
 

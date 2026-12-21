@@ -1,4 +1,4 @@
-MP4 Player 1.0 for the Flipper One in the Flipper Emulator
+MP4 Player 1.1 for the Flipper One in the Flipper Emulator
 https://github.com/wasabicover258/Flipper-Emulator (source: AppCatalogue-Quellen/mp4-player)
 
 The program itself is under the MIT license.

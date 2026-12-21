@@ -16,13 +16,15 @@ On Windows, download `FlipperEmulator 13.7.exe`, double-click it and (if you lik
 - **Flipper OS + File Manager** - starts both and opens the OS and the file/app shelf in two browser tabs. Upload files from Windows, install your own Flipper app bundles and launch them under **Apps**.
 - **Flipper Zero emulator** - runs the real Flipper Zero firmware (STM32WB55) in Renode and shows it in a window that looks and works like the qFlipper desktop app: live screen with D-pad and keys, device information and a **file manager for the emulated SD card** (upload, download, rename, delete, new folders, backup and restore). It runs at real Flipper Zero speed, so a normal click is a short press and only a held key is a long press.
 
-**New in 14.x: macOS (experimental, development build).** Download `FlipperEmulator-17.0.pkg`, double-click it and the installer puts Flipper Emulator into *Applications* with an icon on your desktop - same window, same buttons, same functions. See [macOS](#macos).
+**New in 14.x: macOS (experimental, development build).** Download `FlipperEmulator-17.1.pkg`, double-click it and the installer puts Flipper Emulator into *Applications* with an icon on your desktop - same window, same buttons, same functions. See [macOS](#macos).
 
 **New in 13.x: Linux (experimental).** The same app now also runs on Linux (tested on Kali; Debian, Ubuntu, Arch and others, x86_64 and ARM64): same window, same buttons, same functions. Download the `.AppImage` for your PC and double-click it, and from then on it opens from its desktop icon like on Windows. See [Linux](#linux).
 
 New in 10.x and 11.x: choose the **colorway** of your Flipper One (Stock, Snow, Desert, EVA-01, Moss), install the app as a **real program** with an icon, let the **Check for updates** button fetch new versions from GitHub, and use the **Community & Feedback** button to report bugs, share ideas, ask questions or show what you built.
 
 > **Stable helper, experimental emulation:** 13.7 is the current release. It brings the Linux version, finds the newest Flipper OS image by itself and reads the root file system of the image directly, so newer Flipper OS builds start again (see [Version 13.7](#version-137-current-release)). The Windows app is otherwise unchanged from 12.2: on top of the program (`.exe`), colorways and in-app updates from 10.x it adds the **Community & Feedback** button: a direct way to write to the project on GitHub. It keeps everything from 9.1 (qFlipper-style Flipper Zero window), 8.0 (redesigned app window, one-click **Uninstall Everything**), 7.11 (real-time Flipper Zero emulation) and 6.6 (app shelf, factory reset). Earlier releases remain available as `.bat` files. The real-OS mode itself remains experimental because QEMU emulates hardware the image was not built for.
+
+> **Development build 17.1:** the Bluetooth built into your PC is **never** handed to the Flipper any more, so Windows can no longer lose its Bluetooth. Bluetooth in the Flipper uses a USB Bluetooth stick. If an older version left your PC without Bluetooth, 17.1 gives it back and says what to do. See [Version 17.1](#version-171-development-build-windows-keeps-its-own-bluetooth).
 
 > **Development build 17.0:** a new **YouTube** app (rows of videos with pictures like on a smart TV, search, playback with sound), a redesigned **Bluetooth** app (devices as tiles with a picture of what they are instead of addresses), no more empty *powershell* window next to the app, and a smooth first switch from Flipper One to Flipper Zero. See [Version 17.0](#version-170-development-build-youtube-app-new-bluetooth-app-no-empty-window).
 
@@ -79,6 +81,7 @@ New in 10.x and 11.x: choose the **colorway** of your Flipper One (Stock, Snow, 
 - [Security Note](#security-note)
 - [Linux](#linux)
 - [macOS](#macos)
+- [Version 17.1 (development build, Windows keeps its own Bluetooth)](#version-171-development-build-windows-keeps-its-own-bluetooth)
 - [Version 17.0 (development build, YouTube app, new Bluetooth app, no empty window)](#version-170-development-build-youtube-app-new-bluetooth-app-no-empty-window)
 - [Version 16.9 (development build, first start fixed, Stop All gives Bluetooth back)](#version-169-development-build-first-start-fixed-stop-all-gives-bluetooth-back)
 - [Version 16.8 (development build, ready-made drivers, no more hanging first start)](#version-168-development-build-ready-made-drivers-no-more-hanging-first-start)
@@ -583,23 +586,21 @@ Since 16.1 the real Flipper OS plays its sound (videos, games, system sounds) on
 
 ### Bluetooth (Windows, opt-in)
 
-QEMU cannot emulate a Bluetooth chip, and a simulated one could not reach your real Bluetooth devices. 16.1 can therefore hand the **Bluetooth adapter of your PC** to the emulated Flipper.
+QEMU cannot emulate a Bluetooth chip, and a simulated one could not reach your real Bluetooth devices. The emulated Flipper therefore uses a real Bluetooth adapter of your PC - **since 17.1 only a USB Bluetooth stick** (any cheap one, about 10 euros). **The Bluetooth built into your PC always stays with Windows**; Flipper Emulator never hands it over.
 
-**Since 16.9, Stop All** gives the adapter back to Windows automatically (one Windows prompt) and the next start of the real Flipper OS hands it to the Flipper again (one prompt; No keeps it with Windows).
+Why: a Bluetooth chip built into the PC (for example the Bluetooth part of an Intel Wi-Fi card) keeps the firmware that Flipper OS loads into it until the PC is completely without power. Given back to Windows, Windows cannot start it any more (device manager: *Error*) until the PC has been shut down and unplugged. Versions 16.7 to 17.0 could get there. A USB stick is reset completely by unplugging it, and Windows' own Bluetooth is never touched.
 
-**Since 16.7 (easiest):** open the **Hardware** tab of the File Manager and click **Set up** under Bluetooth. Windows asks once (Yes/No); with Yes the adapter belongs to the Flipper until you click **Give back to Windows** (also in the Start menu: *Flipper Bluetooth - give back to Windows*, and done automatically by *Uninstall*). While the Flipper has it, Windows cannot use it, so Bluetooth devices of the PC disconnect. Then install the **Bluetooth** app from the Apps tab (16.5) to pair and connect devices on the Flipper. Flipper Emulator does the rest: it installs usbipd-win if needed, picks the Bluetooth adapter, shares it (Windows asks for administrator rights) and the running Flipper attaches it right away - no restart.
+**How:** plug the stick in, open the **Hardware** tab of the File Manager and click **Set up** under Bluetooth. Windows asks once (Yes/No); with Yes the stick belongs to the Flipper until you click **Give back to Windows** (also in the Start menu: *Flipper Bluetooth - give back to Windows*, and done automatically by *Uninstall*). Stop All and new starts do not ask again. Then install the **Bluetooth** app from the Apps tab to pair and connect devices on the Flipper. Flipper Emulator installs usbipd-win (open source, also used for WSL) if needed, finds the stick, hands it over and the running Flipper attaches it right away - no restart. Without a stick, Set up says so and changes nothing.
 
-The older way still works:
+How Flipper Emulator tells a stick from the PC's own adapter: it asks Windows whether the device is part of the computer itself (`DEVPKEY_Device_InLocalMachineContainer`); if Windows cannot say, the device counts as built in. Intel's USB Bluetooth (vendor 8087) always counts as built in.
 
-1. Start menu: **Flipper Bluetooth (use the PC adapter)** (or `FlipperEmulator.exe bluetooth`).
-2. If needed, it installs **usbipd-win** (open source, also used for WSL) with `winget`, lists the USB devices with Bluetooth adapters first, and shares the chosen one (Windows asks for administrator rights once).
-3. Start or restart the real Flipper OS. It attaches the adapter over USB/IP (from inside the emulator, address `10.0.2.2`, port 3240) like a USB Bluetooth stick.
+**If an older version left your PC without Bluetooth:** when the app window opens, 17.1 checks whether the Bluetooth built into the PC is still with the Flipper and gives it back (Windows asks once: Yes). If Windows still cannot start it, the app says so: shut down the PC, unplug it (or switch off the power supply) for 30 seconds, switch it on again. A normal restart is often not enough.
 
 Important:
 
-- **While the Flipper uses the adapter, Windows cannot.** Bluetooth mice, keyboards and headphones of the PC disconnect; the adapter goes back to Windows when the Flipper OS stops. `FlipperEmulator.exe bluetooth off` stops sharing it for good.
-- It only works if the adapter is connected over USB (most internal ones are; a USB Bluetooth stick works too) and if the Flipper OS has the firmware for the chip. The Flipper OS image contains Realtek and MediaTek firmware; **Intel** Bluetooth chips (common in laptops) may not start because their firmware is not in the image.
-- While a device is shared, usbipd-win offers it on port 3240 of the PC; depending on the Windows firewall, other computers in your network could reach it too. Only share it while you use it (`bluetooth off`).
+- It only works if the Flipper OS has the firmware for the stick's chip. The Flipper OS image contains Realtek and MediaTek firmware; most cheap sticks use Realtek or a standard chip.
+- While a stick is handed over, usbipd-win offers it on port 3240 of the PC; depending on the Windows firewall, other computers in your network could reach it too. Give it back when you do not need it.
+- If Windows cannot start a stick after it was given back, unplug it and plug it in again (the app says so).
 - **Linux and macOS:** not yet.
 
 ---
@@ -940,6 +941,34 @@ Since version **14.0** Flipper Emulator also runs on the Mac (experimental). The
 **Why "Open Anyway"?** Apple only lets installers open without a warning if they are signed and notarized with a paid Apple Developer account. This community project does not have one. You can check the file yourself: `shasum -a 256 ~/Downloads/FlipperEmulator-14.5.pkg` must show the checksum from `SHA256SUMS.txt`. Everything the installer and the app download is pinned to an exact checksum, and Multipass is only installed if it carries Canonical's Apple signature (details in [SECURITY.md](SECURITY.md)).
 
 **Source:** the Mac app (Python), the install script and the build tools are in `FlipperEmulator 14.5 macOS source.zip` next to the installer; the package itself is built on Linux without Mac tools.
+
+---
+
+## Version 17.1 (development build, Windows keeps its own Bluetooth)
+
+What happened with 17.0 and earlier: after the Bluetooth built into the PC had been with the Flipper, Windows had no Bluetooth any more - also after giving it back and after a normal restart (device manager: *Intel(R) Wireless Bluetooth(R)*, *Error*, `CM_PROB_DEVICE_RESET`). The reason is the chip: it keeps the firmware Flipper OS (Linux) loaded into it until the PC has been completely without power, and the Windows driver cannot start it with that firmware. Only shutting down and unplugging the PC for 30 seconds brought it back. This cannot be fixed reliably in software, so 17.1 stops doing it:
+
+- **The Bluetooth built into the PC is never handed to the Flipper.** Only a USB Bluetooth stick is (it is reset completely by unplugging it). Built in or plugged in comes from Windows itself; if Windows cannot tell, the device counts as built in, and Intel's USB Bluetooth always does. The check runs twice: before Windows asks and again inside the administrator step, which refuses anything built in.
+- **Windows itself is the record:** whether something is handed over is read from usbipd and the device manager every time, not from a file of the app (17.0 lost its note on a reinstall and showed *Set up* while the adapter was gone).
+- **Repair of older versions:** when the app window opens, before the real Flipper OS starts, at Stop All and at Uninstall, an adapter built into the PC that is still with the Flipper is given back right away (Windows asks once). Afterwards the app checks that Windows can start it, restarts it once if not, and if that does not help either, explains the power-off in a window.
+- **Give back to Windows** (stick) also checks the result and says *unplug the stick and plug it in again* if Windows cannot start it.
+- **No more hand-over at every Stop All / start** (16.9): the stick stays with the Flipper until *Give back to Windows*, so there are no prompts at every start any more.
+
+Tested: the new Bluetooth logic was run with PowerShell 7 against stand-ins for Windows built from the real output of `usbipd list` and the device manager on the developer's PC (Intel 8087:0033 built in), in all states: free, still shared by an older version, in *Error* after giving back; plus a simulated USB stick (also a composite stick and a Realtek chip shown under usbipd's driver name), and the administrator step with a stand-in usbipd. Every case only hands over the stick, gives back what is built in and shows the right message. **Not tested:** on Windows itself with a real USB Bluetooth stick (none at hand) - please report how it goes.
+
+SHA-256 of the build files (also in `SHA256SUMS.txt`):
+
+| File | SHA-256 |
+|---|---|
+| `FlipperEmulator 17.1.exe` | `42CC421BA901D305F782620BCD4D0C92988CEF649A7F874A8ED34067653CCAA6` |
+| `FlipperEmulator 17.1.bat` | `6F331A04F63DE88F4C8C0FBD3678689D0CD9D43D1E8C942DB94287294286A660` |
+| `FlipperEmulator 17.1.sh` | `B7F3BF98FAC4227DCA5AF7A94B675C83C229BF4BE98847DE7F7CFB2FF78F0399` |
+| `FlipperEmulator-17.1-x86_64.AppImage` | `D259106B57DCE01FFEC4C883592BEE27A6B225ACD8B2FA1B1062A45DD11C9EB8` |
+| `FlipperEmulator-17.1-aarch64.AppImage` | `A45787F331F8E9435B9F32A7B8F8964C92269EB11BC714D3DA65BAC8B64EAC4E` |
+| `FlipperEmulator-17.1.pkg` | `2AABEA0870DFD3EA6A1E1F500B2C92B77968C5A568592044272805FF1846DEFD` |
+| `FlipperEmulator 17.1 macOS source.zip` | `76A9B93A15AF456E7588408A93AC1B731364CFE5D1B8202B297D1FD0CF829CCE` |
+
+The files are in `DevBuilds/FlipperEmulator 17.1`. Only the Windows app changed; the Linux and Mac files only carry the new version number.
 
 ---
 

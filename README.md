@@ -16,7 +16,7 @@ On Windows, download `FlipperEmulator 13.7.exe`, double-click it and (if you lik
 - **Flipper OS + File Manager** - starts both and opens the OS and the file/app shelf in two browser tabs. Upload files from Windows, install your own Flipper app bundles and launch them under **Apps**.
 - **Flipper Zero emulator** - runs the real Flipper Zero firmware (STM32WB55) in Renode and shows it in a window that looks and works like the qFlipper desktop app: live screen with D-pad and keys, device information and a **file manager for the emulated SD card** (upload, download, rename, delete, new folders, backup and restore). It runs at real Flipper Zero speed, so a normal click is a short press and only a held key is a long press.
 
-**New in 14.x: macOS (experimental, development build).** Download `FlipperEmulator-16.8.pkg`, double-click it and the installer puts Flipper Emulator into *Applications* with an icon on your desktop - same window, same buttons, same functions. See [macOS](#macos).
+**New in 14.x: macOS (experimental, development build).** Download `FlipperEmulator-16.9.pkg`, double-click it and the installer puts Flipper Emulator into *Applications* with an icon on your desktop - same window, same buttons, same functions. See [macOS](#macos).
 
 **New in 13.x: Linux (experimental).** The same app now also runs on Linux (tested on Kali; Debian, Ubuntu, Arch and others, x86_64 and ARM64): same window, same buttons, same functions. Download the `.AppImage` for your PC and double-click it, and from then on it opens from its desktop icon like on Windows. See [Linux](#linux).
 
@@ -24,7 +24,7 @@ New in 10.x and 11.x: choose the **colorway** of your Flipper One (Stock, Snow, 
 
 > **Stable helper, experimental emulation:** 13.7 is the current release. It brings the Linux version, finds the newest Flipper OS image by itself and reads the root file system of the image directly, so newer Flipper OS builds start again (see [Version 13.7](#version-137-current-release)). The Windows app is otherwise unchanged from 12.2: on top of the program (`.exe`), colorways and in-app updates from 10.x it adds the **Community & Feedback** button: a direct way to write to the project on GitHub. It keeps everything from 9.1 (qFlipper-style Flipper Zero window), 8.0 (redesigned app window, one-click **Uninstall Everything**), 7.11 (real-time Flipper Zero emulation) and 6.6 (app shelf, factory reset). Earlier releases remain available as `.bat` files. The real-OS mode itself remains experimental because QEMU emulates hardware the image was not built for.
 
-> **Development build 16.8:** the first start no longer depends on building drivers on your PC: the Wi-Fi and sound drivers for the current Flipper OS build come ready-made from this project (checked with SHA-256), and every download gives up and tries again instead of hanging. See [Version 16.8](#version-168-development-build-ready-made-drivers-no-more-hanging-first-start).
+> **Development build 16.9:** fixes the real reason why Wi-Fi and sound were missing on the first start of the real Flipper OS and only worked from the second start on, and **Stop All** now gives the Bluetooth adapter back to Windows automatically. See [Version 16.9](#version-169-development-build-first-start-fixed-stop-all-gives-bluetooth-back).
 
 > **Development build 16.2:** the File Manager has a new **Hardware** tab: speakers, microphone, Wi-Fi, Bluetooth and the network cable of the emulated Flipper in one place - what works, why something does not, and switches to turn each one on or off. See [Hardware tab](#hardware-tab) and [Version 16.2](#version-162-development-build-hardware-tab).
 
@@ -77,6 +77,7 @@ New in 10.x and 11.x: choose the **colorway** of your Flipper One (Stock, Snow, 
 - [Security Note](#security-note)
 - [Linux](#linux)
 - [macOS](#macos)
+- [Version 16.9 (development build, first start fixed, Stop All gives Bluetooth back)](#version-169-development-build-first-start-fixed-stop-all-gives-bluetooth-back)
 - [Version 16.8 (development build, ready-made drivers, no more hanging first start)](#version-168-development-build-ready-made-drivers-no-more-hanging-first-start)
 - [Version 16.7 (development build, Bluetooth with one click and back)](#version-167-development-build-bluetooth-with-one-click-and-back)
 - [Version 16.6 (development build, sound and Bluetooth checks, diagnostics)](#version-166-development-build-sound-and-bluetooth-checks-diagnostics)
@@ -580,6 +581,8 @@ Since 16.1 the real Flipper OS plays its sound (videos, games, system sounds) on
 
 QEMU cannot emulate a Bluetooth chip, and a simulated one could not reach your real Bluetooth devices. 16.1 can therefore hand the **Bluetooth adapter of your PC** to the emulated Flipper.
 
+**Since 16.9, Stop All** gives the adapter back to Windows automatically (one Windows prompt) and the next start of the real Flipper OS hands it to the Flipper again (one prompt; No keeps it with Windows).
+
 **Since 16.7 (easiest):** open the **Hardware** tab of the File Manager and click **Set up** under Bluetooth. Windows asks once (Yes/No); with Yes the adapter belongs to the Flipper until you click **Give back to Windows** (also in the Start menu: *Flipper Bluetooth - give back to Windows*, and done automatically by *Uninstall*). While the Flipper has it, Windows cannot use it, so Bluetooth devices of the PC disconnect. Then install the **Bluetooth** app from the Apps tab (16.5) to pair and connect devices on the Flipper. Flipper Emulator does the rest: it installs usbipd-win if needed, picks the Bluetooth adapter, shares it (Windows asks for administrator rights) and the running Flipper attaches it right away - no restart.
 
 The older way still works:
@@ -933,6 +936,27 @@ Since version **14.0** Flipper Emulator also runs on the Mac (experimental). The
 **Why "Open Anyway"?** Apple only lets installers open without a warning if they are signed and notarized with a paid Apple Developer account. This community project does not have one. You can check the file yourself: `shasum -a 256 ~/Downloads/FlipperEmulator-14.5.pkg` must show the checksum from `SHA256SUMS.txt`. Everything the installer and the app download is pinned to an exact checksum, and Multipass is only installed if it carries Canonical's Apple signature (details in [SECURITY.md](SECURITY.md)).
 
 **Source:** the Mac app (Python), the install script and the build tools are in `FlipperEmulator 14.5 macOS source.zip` next to the installer; the package itself is built on Linux without Mac tools.
+
+---
+
+## Version 16.9 (development build, first start fixed, Stop All gives Bluetooth back)
+
+- **First start fixed:** even with the ready-made drivers of 16.8, the first start showed *"The sound driver / The Wi-Fi is not in this Flipper OS"* and the second start worked. The cause was in the Windows app itself: in PowerShell everything a function prints is part of its result. The function that prepares the drivers let the messages of the Linux step through, so whenever the drivers had just been made (= the first start) it returned those messages together with the kernel name, and the Wi-Fi and sound setup could not find the drivers. From the second start on the drivers were already there, nothing was printed, and it worked. The messages now go only to the window, here and in four other places of the same kind, and the kernel name is checked on its own. (This was also behind *"not in this Flipper OS"* on first starts of earlier versions.)
+- **Stop All gives Bluetooth back:** if the Flipper has the PC's Bluetooth adapter, **Stop All** (and *Stop Flipper One* in the Start menu) gives it back to Windows - Windows asks once - and remembers it; the next start of the real Flipper OS asks once to hand it over again (No = Windows keeps it). **Give back to Windows** in the Hardware tab ends it for good. If the app is not stopped with Stop All (for example the PC is shut down), the adapter stays with the Flipper until the next Stop All or Give back to Windows.
+
+SHA-256 of the build files (also in `SHA256SUMS.txt`):
+
+| File | SHA-256 |
+|---|---|
+| `FlipperEmulator 16.9.exe` | `3A89306EE3174602FC0F0F06BFB998E4A77D18845774B3DA17350A2CD3F13AE8` |
+| `FlipperEmulator 16.9.bat` | `CDA71D5729419304DA25F8FBDA911F56A38607132FD9CC845E09F4D29A1194F7` |
+| `FlipperEmulator 16.9.sh` | `2135EC6D39F0266DBDFFADEA98F32EF2EA7ABEE1F2206BD522A32C6DCF5C0597` |
+| `FlipperEmulator-16.9-x86_64.AppImage` | `5601D4A4B26F8D66C50676FFAFE5FA7708AE62B16A1C9FBD2D87A497D50AEB22` |
+| `FlipperEmulator-16.9-aarch64.AppImage` | `33EBE632FC261C2A09B7CC00F5E0A4E83301F9D654DF6BAD029F7C29F9989999` |
+| `FlipperEmulator-16.9.pkg` | `533AB7AB99FD0D4C917A77AA29CDD5106FDA740805EFA9E3925ACA115B824099` |
+| `FlipperEmulator 16.9 macOS source.zip` | `441E180B5B728E5E97D940937C5EB88ADDBE234FD3B4D833E79F8BD2B5C0C2E7` |
+
+The files are in `DevBuilds/FlipperEmulator 16.9`.
 
 ---
 

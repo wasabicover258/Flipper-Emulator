@@ -6,15 +6,16 @@ Flipper Emulator is an unofficial community project. It sets up emulators and do
 
 | Version | Security fixes |
 |---|---|
-| 17.1 (development build) and newer | yes |
-| 17.0 (development build) | no - can leave Windows without Bluetooth, update to 17.1 |
-| 16.9 (development build) | no - can leave Windows without Bluetooth, update to 17.1 |
-| 16.8 (development build) | no, update to 17.1 |
-| 16.7 (development build) | no - can leave Windows without Bluetooth, update to 17.1 |
-| 16.6 (development build) | no, update to 17.1 |
-| 16.5 (development build) | no, update to 17.1 |
-| 16.4 (development build) | no, update to 17.1 |
-| 16.3 (development build) | no, update to 17.1 |
+| 17.2 (development build) and newer | yes |
+| 17.1 (development build) | yes (Bluetooth only with a USB stick) |
+| 17.0 (development build) | no - can leave Windows without Bluetooth, update to 17.2 |
+| 16.9 (development build) | no - can leave Windows without Bluetooth, update to 17.2 |
+| 16.8 (development build) | no, update to 17.2 |
+| 16.7 (development build) | no - can leave Windows without Bluetooth, update to 17.2 |
+| 16.6 (development build) | no, update to 17.2 |
+| 16.5 (development build) | no, update to 17.2 |
+| 16.4 (development build) | no, update to 17.2 |
+| 16.3 (development build) | no, update to 17.2 |
 | 16.2 (development build) | yes |
 | 16.1 (development build) | yes |
 | 16.0 (development build) | yes |
@@ -51,7 +52,7 @@ What the program protects against:
 | App YouTube (since 17.0, AppCatalogue) | Runs as user `user` like every Flipper app, with no rights of its own. It starts the Python 3 of Flipper OS with its own copy of yt-dlp 2026.12.12 (no shell; requests are JSON lines over a pipe) and, only if YouTube needs it, the QuickJS-ng 0.18.0 inside the app to run yt-dlp's own solver script on YouTube's player JavaScript (QuickJS itself opens no network connections). It only connects to YouTube (`www.youtube.com`, `i.ytimg.com`, `*.googlevideo.com`), over IPv4, and writes only to `~/.cache/flipper-youtube` (pictures, at most 800, and the video being played, deleted afterwards). No account, no login, no cookies are used or stored. |
 | Apps MP4 Player and Bluetooth (since 16.5, AppCatalogue) | Run as user `user` like every Flipper app, with no rights of their own. MP4 Player only reads files and plays them (FFmpeg decoders only, no network). Bluetooth runs the BlueZ tool `bluetoothctl` of Flipper OS directly (no shell); a device address from BlueZ is only passed on after it is checked to have the form `XX:XX:XX:XX:XX:XX`. Sources and build scripts are in `AppCatalogue-Quellen`. |
 | Save diagnostics (since 16.6) | The Hardware tab (token-protected) writes the single word `diag` into the request file; the root service of the emulator then writes a text file with system state and service logs of the emulated Flipper into `/home/user/Files` (owned by `user`). It contains no passwords, but the saved Wi-Fi network name of the PC and local addresses: look at it before sharing it. Before each start on Windows, the emulator checks its usbipd share (`usbipd list`, `detach`, and `bind` or starting the usbipd service with a Windows administrator prompt). |
-| Bluetooth hand-over (since 16.7, Windows; 17.1) | Only a click of the user in the Hardware tab (or the Start menu) starts it; the page only sets a flag that the app window on the PC reads. **Since 17.1 only a USB Bluetooth stick is ever handed over, never the Bluetooth built into the PC** (Windows' `DEVPKEY_Device_InLocalMachineContainer` must be `False`; unknown counts as built in; Intel vendor 8087 always counts as built in), checked before the prompt and again inside the elevated step. One elevated PowerShell (Windows prompt) runs a fixed script passed inline with `-EncodedCommand` (no script file that another program could change); the only values put into it are the mode (`take`/`give`), a USB bus id checked against `^[0-9]{1,3}-[0-9]{1,3}(\.[0-9]{1,3}){0,5}$`, a device id checked against `^USB\\VID_[0-9A-Fa-f]{4}&PID_[0-9A-Fa-f]{4}\\[A-Za-z0-9&_.-]{1,80}$` and the path of its result file. `take` installs usbipd-win with winget if missing (package `dorssel.usbipd-win`) and runs `usbipd bind --force`; `give` runs `usbipd unbind`, then checks the device in the device manager and restarts it once (`pnputil /restart-device`) if Windows cannot start it. Whether something is handed over is read from usbipd and the device manager, not from a file. Undo by hand: `usbipd unbind --all` as administrator. |
+| Bluetooth hand-over (since 16.7, Windows; 17.2) | Only a click of the user in the Hardware tab (or the Start menu) starts it; the page only sets a flag that the app window on the PC reads. One elevated PowerShell (Windows prompt) runs a fixed script passed inline with `-EncodedCommand` (no script file that another program could change); the only values put into it are the mode (`take`/`give`), a USB bus id checked against `^[0-9]{1,3}-[0-9]{1,3}(\.[0-9]{1,3}){0,5}$`, a device id checked against `^USB\\VID_[0-9A-Fa-f]{4}&PID_[0-9A-Fa-f]{4}\\[A-Za-z0-9&_.-]{1,80}$` and the path of its result file. `take` installs usbipd-win with winget if missing (package `dorssel.usbipd-win`) and runs `usbipd bind --force`; `give` runs `usbipd unbind`, then checks the device in the device manager and restarts it once (`pnputil /restart-device`). Since 17.2 the adapter is only given back after the Flipper has released it (token-protected `POST /api/hw/pc-btrelease` to the File Manager: BlueZ off, USB/IP detach; then usbipd must show it free), so Windows can start it again. Whether something is handed over is read from usbipd and the device manager, not from a file. Undo by hand: `usbipd unbind --all` as administrator. |
 | Ready-made emulator drivers (since 16.8) | The kernel modules `mac80211_hwsim.ko` and `virtio_snd.ko` are loaded as root into the emulated Flipper OS only (never into the PC). The emulator downloads them from this repository (`drivers/<kernel release>/`, built from github.com/flipperdevices/flipper-linux-kernel at the image's commit with `tools/emulator-drivers/build.sh` and the image's configuration) and uses them only if every file matches `SHA256SUMS` next to it and carries the image's exact kernel release (vermagic); otherwise it builds them itself as before. You can rebuild them with `tools/emulator-drivers/update.sh` and compare. |
 | Self-update | Only release files of this repository (`github.com/<repo>/releases/download/...`), and only with the SHA-256 that GitHub publishes for the file. Without a published checksum the update is refused. |
 | Linux administrator helper | See below. |

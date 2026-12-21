@@ -1,0 +1,13 @@
+MP4 Player 1.0 for the Flipper One in the Flipper Emulator
+https://github.com/wasabicover258/Flipper-Emulator (source: AppCatalogue-Quellen/mp4-player)
+
+The program itself is under the MIT license.
+
+It contains FFmpeg 7.1.1 (https://ffmpeg.org, source: https://github.com/FFmpeg/FFmpeg/tree/n7.1.1),
+licensed under the GNU Lesser General Public License version 2.1 or later (COPYING.LGPLv2.1).
+FFmpeg is linked statically, built without any GPL or non-free part, decoders only, with
+build-ffmpeg.sh from the source folder above. The complete source of this program and the
+build scripts are in that folder, so it can be rebuilt and relinked with a changed FFmpeg.
+
+The text font is the "6x10" font of the X11 misc-fixed fonts, which is in the public domain.
+The sample video was made for this app (test pattern and test tones) and is free to use (CC0).

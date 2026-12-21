@@ -16,13 +16,15 @@ On Windows, download `FlipperEmulator 13.7.exe`, double-click it and (if you lik
 - **Flipper OS + File Manager** - starts both and opens the OS and the file/app shelf in two browser tabs. Upload files from Windows, install your own Flipper app bundles and launch them under **Apps**.
 - **Flipper Zero emulator** - runs the real Flipper Zero firmware (STM32WB55) in Renode and shows it in a window that looks and works like the qFlipper desktop app: live screen with D-pad and keys, device information and a **file manager for the emulated SD card** (upload, download, rename, delete, new folders, backup and restore). It runs at real Flipper Zero speed, so a normal click is a short press and only a held key is a long press.
 
-**New in 14.x: macOS (experimental, development build).** Download `FlipperEmulator-16.1.pkg`, double-click it and the installer puts Flipper Emulator into *Applications* with an icon on your desktop - same window, same buttons, same functions. See [macOS](#macos).
+**New in 14.x: macOS (experimental, development build).** Download `FlipperEmulator-16.2.pkg`, double-click it and the installer puts Flipper Emulator into *Applications* with an icon on your desktop - same window, same buttons, same functions. See [macOS](#macos).
 
 **New in 13.x: Linux (experimental).** The same app now also runs on Linux (tested on Kali; Debian, Ubuntu, Arch and others, x86_64 and ARM64): same window, same buttons, same functions. Download the `.AppImage` for your PC and double-click it, and from then on it opens from its desktop icon like on Windows. See [Linux](#linux).
 
 New in 10.x and 11.x: choose the **colorway** of your Flipper One (Stock, Snow, Desert, EVA-01, Moss), install the app as a **real program** with an icon, let the **Check for updates** button fetch new versions from GitHub, and use the **Community & Feedback** button to report bugs, share ideas, ask questions or show what you built.
 
 > **Stable helper, experimental emulation:** 13.7 is the current release. It brings the Linux version, finds the newest Flipper OS image by itself and reads the root file system of the image directly, so newer Flipper OS builds start again (see [Version 13.7](#version-137-current-release)). The Windows app is otherwise unchanged from 12.2: on top of the program (`.exe`), colorways and in-app updates from 10.x it adds the **Community & Feedback** button: a direct way to write to the project on GitHub. It keeps everything from 9.1 (qFlipper-style Flipper Zero window), 8.0 (redesigned app window, one-click **Uninstall Everything**), 7.11 (real-time Flipper Zero emulation) and 6.6 (app shelf, factory reset). Earlier releases remain available as `.bat` files. The real-OS mode itself remains experimental because QEMU emulates hardware the image was not built for.
+
+> **Development build 16.2:** the File Manager has a new **Hardware** tab: speakers, microphone, Wi-Fi, Bluetooth and the network cable of the emulated Flipper in one place - what works, why something does not, and switches to turn each one on or off. See [Hardware tab](#hardware-tab) and [Version 16.2](#version-162-development-build-hardware-tab).
 
 > **Development build 16.1:** the real Flipper OS now has **sound** on Windows and Linux (it plays on the PC's speakers), and on Windows it can use the **PC's Bluetooth adapter** (opt-in, through usbipd-win). See [Sound and Bluetooth](#sound-and-bluetooth) and [Version 16.1](#version-161-development-build-sound-and-bluetooth).
 
@@ -63,6 +65,7 @@ New in 10.x and 11.x: choose the **colorway** of your Flipper One (Stock, Snow, 
 - [Terminal](#terminal)
 - [Wi-Fi of your PC in the Flipper](#wi-fi-of-your-pc-in-the-flipper)
 - [Sound and Bluetooth](#sound-and-bluetooth)
+- [Hardware tab](#hardware-tab)
 - [How It Works](#how-it-works)
 - [What Gets Installed](#what-gets-installed)
 - [Uninstalling](#uninstalling)
@@ -72,6 +75,7 @@ New in 10.x and 11.x: choose the **colorway** of your Flipper One (Stock, Snow, 
 - [Security Note](#security-note)
 - [Linux](#linux)
 - [macOS](#macos)
+- [Version 16.2 (development build, Hardware tab)](#version-162-development-build-hardware-tab)
 - [Version 16.1 (development build, sound and Bluetooth)](#version-161-development-build-sound-and-bluetooth)
 - [Version 16.0 (development build, Wi-Fi of the PC)](#version-160-development-build-wi-fi-of-the-pc)
 - [Version 15.1 (development build, FlipCTL preview download)](#version-151-development-build-flipctl-preview-download)
@@ -579,6 +583,24 @@ Important:
 
 ---
 
+## Hardware tab
+
+Since 16.2 the File Manager (`http://127.0.0.1:8898`, opened with the real Flipper OS) has a **Hardware** tab instead of the Microphone tab. It shows every piece of emulated hardware with its state, the reason when something does not work, and a switch:
+
+| Hardware | What it is | Switch |
+|---|---|---|
+| **Speakers** | Sound of Flipper OS on the PC's speakers (QEMU sound card + driver, see [Sound](#sound)). *Play test sound* plays a tone through the Flipper's audio server. | Off = the sound card is unplugged |
+| **PC microphone** | Same as before: the PC microphone for apps in Flipper OS. | Turn on / off |
+| **Wi-Fi** | The Wi-Fi network of the PC in the Flipper's Wi-Fi settings, or the open demo network "Flipper Emulator" if the PC uses a cable. Shows whether the Flipper is connected. | Off = the Flipper has no Wi-Fi chip |
+| **Bluetooth** | The PC's Bluetooth adapter (Windows, set up with the Start menu entry *Flipper Bluetooth*). Shows whether it is attached and working. | Off = the adapter stays with the PC |
+| **Network cable** | The emulated Ethernet (`ETH0`, `10.0.2.15` in *Settings > Network > Ethernet*). This is the connection the emulator always had - it is not the Wi-Fi. | Off = no internet (the Flipper's screen and the File Manager keep working) |
+
+- The switches are remembered inside the Flipper OS and also apply after a restart.
+- When something does not work, the tab says why - for example *"The drivers for Wi-Fi and sound could not be prepared on this PC: ..."*, *"QEMU on this PC has no virtio sound card"* or *"the audio server is not running"*. Please send a screenshot of this tab when you report a hardware problem.
+- How it works: the File Manager runs as the normal user of Flipper OS. A switch writes a small request file, and a small service of the emulator (as root, only in the emulator) switches the hardware. The PC side passes what it found (drivers, sound, Wi-Fi network) to Flipper OS on the kernel command line.
+
+---
+
 ## Flipper Zero Emulator
 
 Besides the Flipper One modes, the app has a **Flipper Zero** page that runs the real Flipper Zero firmware on an emulated STM32WB55 using [Renode](https://renode.io/) inside the same WSL environment. It builds on the community project [d4rks1d33/Flipper-Zero-Emulator](https://github.com/d4rks1d33/Flipper-Zero-Emulator), which the helper downloads at install time; this repository contains none of it.
@@ -897,6 +919,34 @@ Since version **14.0** Flipper Emulator also runs on the Mac (experimental). The
 **Why "Open Anyway"?** Apple only lets installers open without a warning if they are signed and notarized with a paid Apple Developer account. This community project does not have one. You can check the file yourself: `shasum -a 256 ~/Downloads/FlipperEmulator-14.5.pkg` must show the checksum from `SHA256SUMS.txt`. Everything the installer and the app download is pinned to an exact checksum, and Multipass is only installed if it carries Canonical's Apple signature (details in [SECURITY.md](SECURITY.md)).
 
 **Source:** the Mac app (Python), the install script and the build tools are in `FlipperEmulator 14.5 macOS source.zip` next to the installer; the package itself is built on Linux without Mac tools.
+
+---
+
+## Version 16.2 (development build, Hardware tab)
+
+Version **16.2** adds the **Hardware** tab to the File Manager and fixes what testers ran into with 16.1:
+
+- **Hardware tab:** speakers, microphone, Wi-Fi, Bluetooth and the network cable in one place, each with its state, the reason when it does not work and an on/off switch. Details in [Hardware tab](#hardware-tab).
+- **Sound fix:** in the emulator nobody logs in on the Flipper's screen, so apps did not find the Flipper's audio server (PipeWire) even with a sound card. The emulator now uses the user's PipeWire or starts one and makes it reachable for apps.
+- **Wi-Fi without Wi-Fi on the PC:** a PC on a network cable gets the open demo network *Flipper Emulator*, so the Flipper's Wi-Fi settings are not empty.
+- **Clearer errors:** if the drivers for Wi-Fi and sound cannot be built, the reason is shown in the Hardware tab.
+- **Linux:** one new command of the administrator helper (`guest-hw on`), so Linux asks once for your password after the update.
+
+What was tested: the Hardware tab page and all its answers (with a simulated system), the switch service (requests, remembered state, turning the internet off and on again), writing everything into a btrfs test image (Windows script and Linux helper), the PowerShell part with a simulated PC, PowerShell syntax and the `.exe` content. **Not tested yet** inside a running Flipper OS: sound through PipeWire, the switches for Wi-Fi, sound and Bluetooth. If something does not work, the Hardware tab now says why.
+
+SHA-256 of the build files (also in `SHA256SUMS.txt`):
+
+| File | SHA-256 |
+|---|---|
+| `FlipperEmulator 16.2.exe` | `63C274D74081F8E8B9471AA5BFBB7B3865F0C3A79C64CF3F0D32824500755634` |
+| `FlipperEmulator 16.2.bat` | `9E01CB1618B305132006EB0375C1E549BC12719C88E2C986FA9F1AD705F149EB` |
+| `FlipperEmulator 16.2.sh` | `EB76103BF585B8FDDD575787938570ACABD77E1EC89A0146F9AD056A7748F86F` |
+| `FlipperEmulator-16.2-x86_64.AppImage` | `135E1A7A0DF03AABDF6C294E9E404FA066F1EE02B179F52B5DD8EC726C3B1B09` |
+| `FlipperEmulator-16.2-aarch64.AppImage` | `D83F8D0DAC279B7180C3B680DBA9AB48030A97A6ECF402C6997C63908FA6D49B` |
+| `FlipperEmulator-16.2.pkg` | `046003102CC61FFF6DDA93D7B1BCA46013686915AAA5681D02EDC8C5305597B3` |
+| `FlipperEmulator 16.2 macOS source.zip` | `F3FB9BD2A0C5529D31630CA00530659DDE390AFB189B9BDAA6CD7196FA105DA4` |
+
+The files are in `DevBuilds/FlipperEmulator 16.2`.
 
 ---
 

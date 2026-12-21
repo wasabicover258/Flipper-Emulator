@@ -16,7 +16,7 @@ On Windows, download `FlipperEmulator 13.7.exe`, double-click it and (if you lik
 - **Flipper OS + File Manager** - starts both and opens the OS and the file/app shelf in two browser tabs. Upload files from Windows, install your own Flipper app bundles and launch them under **Apps**.
 - **Flipper Zero emulator** - runs the real Flipper Zero firmware (STM32WB55) in Renode and shows it in a window that looks and works like the qFlipper desktop app: live screen with D-pad and keys, device information and a **file manager for the emulated SD card** (upload, download, rename, delete, new folders, backup and restore). It runs at real Flipper Zero speed, so a normal click is a short press and only a held key is a long press.
 
-**New in 14.x: macOS (experimental, development build).** Download `FlipperEmulator-16.7.pkg`, double-click it and the installer puts Flipper Emulator into *Applications* with an icon on your desktop - same window, same buttons, same functions. See [macOS](#macos).
+**New in 14.x: macOS (experimental, development build).** Download `FlipperEmulator-16.8.pkg`, double-click it and the installer puts Flipper Emulator into *Applications* with an icon on your desktop - same window, same buttons, same functions. See [macOS](#macos).
 
 **New in 13.x: Linux (experimental).** The same app now also runs on Linux (tested on Kali; Debian, Ubuntu, Arch and others, x86_64 and ARM64): same window, same buttons, same functions. Download the `.AppImage` for your PC and double-click it, and from then on it opens from its desktop icon like on Windows. See [Linux](#linux).
 
@@ -24,7 +24,7 @@ New in 10.x and 11.x: choose the **colorway** of your Flipper One (Stock, Snow, 
 
 > **Stable helper, experimental emulation:** 13.7 is the current release. It brings the Linux version, finds the newest Flipper OS image by itself and reads the root file system of the image directly, so newer Flipper OS builds start again (see [Version 13.7](#version-137-current-release)). The Windows app is otherwise unchanged from 12.2: on top of the program (`.exe`), colorways and in-app updates from 10.x it adds the **Community & Feedback** button: a direct way to write to the project on GitHub. It keeps everything from 9.1 (qFlipper-style Flipper Zero window), 8.0 (redesigned app window, one-click **Uninstall Everything**), 7.11 (real-time Flipper Zero emulation) and 6.6 (app shelf, factory reset). Earlier releases remain available as `.bat` files. The real-OS mode itself remains experimental because QEMU emulates hardware the image was not built for.
 
-> **Development build 16.7:** Bluetooth with one click: **Set up** in the Hardware tab asks Windows once (Yes/No) and hands the PC's Bluetooth adapter to the Flipper; **Give back to Windows** undoes it with one click. The sound now starts at 100 % instead of 40 %. See [Version 16.7](#version-167-development-build-bluetooth-with-one-click-and-back).
+> **Development build 16.8:** the first start no longer depends on building drivers on your PC: the Wi-Fi and sound drivers for the current Flipper OS build come ready-made from this project (checked with SHA-256), and every download gives up and tries again instead of hanging. See [Version 16.8](#version-168-development-build-ready-made-drivers-no-more-hanging-first-start).
 
 > **Development build 16.2:** the File Manager has a new **Hardware** tab: speakers, microphone, Wi-Fi, Bluetooth and the network cable of the emulated Flipper in one place - what works, why something does not, and switches to turn each one on or off. See [Hardware tab](#hardware-tab) and [Version 16.2](#version-162-development-build-hardware-tab).
 
@@ -77,6 +77,7 @@ New in 10.x and 11.x: choose the **colorway** of your Flipper One (Stock, Snow, 
 - [Security Note](#security-note)
 - [Linux](#linux)
 - [macOS](#macos)
+- [Version 16.8 (development build, ready-made drivers, no more hanging first start)](#version-168-development-build-ready-made-drivers-no-more-hanging-first-start)
 - [Version 16.7 (development build, Bluetooth with one click and back)](#version-167-development-build-bluetooth-with-one-click-and-back)
 - [Version 16.6 (development build, sound and Bluetooth checks, diagnostics)](#version-166-development-build-sound-and-bluetooth-checks-diagnostics)
 - [Version 16.5 (development build, sound fix, MP4 Player and Bluetooth apps)](#version-165-development-build-sound-fix-mp4-player-and-bluetooth-apps)
@@ -932,6 +933,30 @@ Since version **14.0** Flipper Emulator also runs on the Mac (experimental). The
 **Why "Open Anyway"?** Apple only lets installers open without a warning if they are signed and notarized with a paid Apple Developer account. This community project does not have one. You can check the file yourself: `shasum -a 256 ~/Downloads/FlipperEmulator-14.5.pkg` must show the checksum from `SHA256SUMS.txt`. Everything the installer and the app download is pinned to an exact checksum, and Multipass is only installed if it carries Canonical's Apple signature (details in [SECURITY.md](SECURITY.md)).
 
 **Source:** the Mac app (Python), the install script and the build tools are in `FlipperEmulator 14.5 macOS source.zip` next to the installer; the package itself is built on Linux without Mac tools.
+
+---
+
+## Version 16.8 (development build, ready-made drivers, no more hanging first start)
+
+Found on the developer's PC (fresh install of 16.7): the first and the second start behaved differently because the emulator drivers (Wi-Fi, sound) are made on the PC the first time - in the Linux environment, from Flipper Devices' kernel source on GitHub. On this PC some connections to github.com simply hang (no answer, no error), so the first start ended without drivers (no sound, no PC Wi-Fi) and the next start hung at *"Preparing the drivers ..."*.
+
+- **Ready-made drivers:** the drivers for the current Flipper OS build (2529, kernel `7.4.0-rc6-g008639948085`) are in [`drivers/`](drivers/) with SHA-256 sums, built with the same script and the image's own configuration (`tools/emulator-drivers/`). The emulator downloads them first, checks every file against its sum and against the kernel of the image, and then needs no build tools and no compiling. For a Flipper OS build without ready-made drivers they are built on the PC as before.
+- **Nothing hangs any more:** every download (drivers, kernel source, build tools) gives up a stalled connection after 30 seconds and tries again (up to 4 times); the whole driver step has an upper time limit, after which the Flipper OS starts without the drivers and the Hardware tab says why.
+- **No alarming red text:** the harmless message *"You cannot call a method on a null-valued expression"* (shown when a file did not exist yet) is gone.
+
+SHA-256 of the build files (also in `SHA256SUMS.txt`):
+
+| File | SHA-256 |
+|---|---|
+| `FlipperEmulator 16.8.exe` | `C562C991E4B1A5A97CBD0C072F8900B2DC86F70E7EF877E74D540D3EA445BDAE` |
+| `FlipperEmulator 16.8.bat` | `61C98FD7584ADFA72F389BBB359EFFCC8B708BA36EF6B5135B6474938FE5D887` |
+| `FlipperEmulator 16.8.sh` | `4ED2E94247FF05DAC74405B21C66CDC4F79417E25313060A8831A8D52881C6D9` |
+| `FlipperEmulator-16.8-x86_64.AppImage` | `E95D935CAE3862304C2D187F85A0D036BC355BE69EE334C380FEC110F225C25A` |
+| `FlipperEmulator-16.8-aarch64.AppImage` | `50B52B96405857F3313457A9A1EBE8C60B60C191FD6DABE6122AA670D8C19BEF` |
+| `FlipperEmulator-16.8.pkg` | `BA90FBA768AE66760EE1AFBAB73E667D58F0AE5883DAF94938DAF17B64E8C6CA` |
+| `FlipperEmulator 16.8 macOS source.zip` | `D9A636F2025A93DAA4EC98959E4AA80813C4BE8F11DC6E36DB5EBA438EDD3FA5` |
+
+The files are in `DevBuilds/FlipperEmulator 16.8`.
 
 ---
 

@@ -5,26 +5,26 @@
 ![macOS](https://img.shields.io/badge/platform-macOS%2014%2B%20(experimental)-999999)
 ![Requires](https://img.shields.io/badge/requires-WSL%202-blue)
 ![Status](https://img.shields.io/badge/status-unofficial-orange)
-![Version](https://img.shields.io/badge/public_release-13.7-brightgreen)
+![Version](https://img.shields.io/badge/public_release-17.2-brightgreen)
 
 Try the **Flipper One** user interface and emulate the **Flipper Zero** on any Windows PC - no device, no extra hardware, no manual setup.
 
-On Windows, download `FlipperEmulator 13.7.exe`, double-click it and (if you like) let it install itself like a normal program: it gets its own icon on the desktop and in the Start menu. The app then downloads everything it needs, sets up an isolated Linux environment and opens a window in which you choose between three Flipper One modes and a separate **Flipper Zero emulator**:
+On Windows, download `FlipperEmulator 17.2.exe` (folder `Public Releases/FlipperEmulator 17.2`), double-click it and (if you like) let it install itself like a normal program: it gets its own icon on the desktop and in the Start menu. The app then downloads everything it needs, sets up an isolated Linux environment and opens a window in which you choose between three Flipper One modes and a separate **Flipper Zero emulator**:
 
 - **FlipCTL preview** - the fast, stable test UI from the Flipper One image. Hardware features are simulated.
 - **Real Flipper OS** - the actual Flipper OS kernel and initramfs, booted in QEMU (aarch64) on your PC. Experimental.
 - **Flipper OS + File Manager** - starts both and opens the OS and the file/app shelf in two browser tabs. Upload files from Windows, install your own Flipper app bundles and launch them under **Apps**.
 - **Flipper Zero emulator** - runs the real Flipper Zero firmware (STM32WB55) in Renode and shows it in a window that looks and works like the qFlipper desktop app: live screen with D-pad and keys, device information and a **file manager for the emulated SD card** (upload, download, rename, delete, new folders, backup and restore). It runs at real Flipper Zero speed, so a normal click is a short press and only a held key is a long press.
 
-**New in 14.x: macOS (experimental, development build).** Download `FlipperEmulator-17.2.pkg`, double-click it and the installer puts Flipper Emulator into *Applications* with an icon on your desktop - same window, same buttons, same functions. See [macOS](#macos).
+**New in 14.x: macOS (experimental).** Download `FlipperEmulator-17.2.pkg`, double-click it and the installer puts Flipper Emulator into *Applications* with an icon on your desktop - same window, same buttons, same functions. See [macOS](#macos).
 
 **New in 13.x: Linux (experimental).** The same app now also runs on Linux (tested on Kali; Debian, Ubuntu, Arch and others, x86_64 and ARM64): same window, same buttons, same functions. Download the `.AppImage` for your PC and double-click it, and from then on it opens from its desktop icon like on Windows. See [Linux](#linux).
 
 New in 10.x and 11.x: choose the **colorway** of your Flipper One (Stock, Snow, Desert, EVA-01, Moss), install the app as a **real program** with an icon, let the **Check for updates** button fetch new versions from GitHub, and use the **Community & Feedback** button to report bugs, share ideas, ask questions or show what you built.
 
-> **Stable helper, experimental emulation:** 13.7 is the current release. It brings the Linux version, finds the newest Flipper OS image by itself and reads the root file system of the image directly, so newer Flipper OS builds start again (see [Version 13.7](#version-137-current-release)). The Windows app is otherwise unchanged from 12.2: on top of the program (`.exe`), colorways and in-app updates from 10.x it adds the **Community & Feedback** button: a direct way to write to the project on GitHub. It keeps everything from 9.1 (qFlipper-style Flipper Zero window), 8.0 (redesigned app window, one-click **Uninstall Everything**), 7.11 (real-time Flipper Zero emulation) and 6.6 (app shelf, factory reset). Earlier releases remain available as `.bat` files. The real-OS mode itself remains experimental because QEMU emulates hardware the image was not built for.
+> **Current release: 17.2.** All files are in `Public Releases/FlipperEmulator 17.2` (Windows `.exe`/`.bat`, Linux `.AppImage`/`.sh`, macOS `.pkg`, with `SHA256SUMS.txt`). Since 13.7 it brings the macOS version, the real Flipper OS with **sound**, **Wi-Fi** and (on Windows) **Bluetooth** of your PC, the **Hardware** and **Terminal** tabs, ready-made emulator drivers, the new apps (**YouTube**, **Bluetooth**, **MP4 Player**) and a Bluetooth hand-over that always gives the adapter back to Windows cleanly. Details in the version sections below, starting with [Version 17.2](#version-172-current-release-bluetooth-handed-back-cleanly). The real-OS mode itself remains experimental because QEMU emulates hardware the image was not built for.
 
-> **Development build 17.2:** Bluetooth works again with the PC's own adapter (like 16.7 to 17.0, a USB stick is preferred if one is plugged in), but every way back to Windows - *Give back to Windows*, *Stop All*, Start menu, uninstall - first turns Bluetooth off in the Flipper so it lets go of the adapter properly, then checks that Windows can start it. A wrong click can no longer leave Windows without Bluetooth. See [Version 17.2](#version-172-development-build-bluetooth-handed-back-cleanly).
+> **Release 17.2:** Bluetooth works again with the PC's own adapter (like 16.7 to 17.0, a USB stick is preferred if one is plugged in), but every way back to Windows - *Give back to Windows*, *Stop All*, Start menu, uninstall - first turns Bluetooth off in the Flipper so it lets go of the adapter properly, then checks that Windows can start it. A wrong click can no longer leave Windows without Bluetooth. See [Version 17.2](#version-172-current-release-bluetooth-handed-back-cleanly).
 
 > **Development build 17.1:** the Bluetooth built into your PC is **never** handed to the Flipper any more, so Windows can no longer lose its Bluetooth. Bluetooth in the Flipper uses a USB Bluetooth stick. If an older version left your PC without Bluetooth, 17.1 gives it back and says what to do. See [Version 17.1](#version-171-development-build-windows-keeps-its-own-bluetooth).
 
@@ -83,7 +83,7 @@ New in 10.x and 11.x: choose the **colorway** of your Flipper One (Stock, Snow, 
 - [Security Note](#security-note)
 - [Linux](#linux)
 - [macOS](#macos)
-- [Version 17.2 (development build, Bluetooth handed back cleanly)](#version-172-development-build-bluetooth-handed-back-cleanly)
+- [Version 17.2 (current release, Bluetooth handed back cleanly)](#version-172-current-release-bluetooth-handed-back-cleanly)
 - [Version 17.1 (development build, Windows keeps its own Bluetooth)](#version-171-development-build-windows-keeps-its-own-bluetooth)
 - [Version 17.0 (development build, YouTube app, new Bluetooth app, no empty window)](#version-170-development-build-youtube-app-new-bluetooth-app-no-empty-window)
 - [Version 16.9 (development build, first start fixed, Stop All gives Bluetooth back)](#version-169-development-build-first-start-fixed-stop-all-gives-bluetooth-back)
@@ -105,7 +105,7 @@ New in 10.x and 11.x: choose the **colorway** of your Flipper One (Stock, Snow, 
 - [Version 14.1 (development build, Windows fix)](#version-141-development-build-windows-fix)
 - [Version 14.0 (development build, macOS)](#version-140-development-build-macos)
 - [Version 13.8 (development build, security update)](#version-138-development-build-security-update)
-- [Version 13.7 (current release)](#version-137-current-release)
+- [Version 13.7 (previous release)](#version-137-previous-release)
 - [Version 13.0 (development build)](#version-130-development-build)
 - [Version 12.2 (previous release)](#version-122-previous-release)
 - [Version 12.1 (previous release)](#version-121-previous-release)
@@ -181,7 +181,7 @@ The File Manager looks like the qFlipper desktop app (black window, amber frame,
 
 ## Quick Start
 
-1. **Download** `FlipperEmulator 13.7.exe` from the [Releases page](https://github.com/wasabicover258/Flipper-Emulator/releases) (or from the `Public Releases` folder). If you prefer a plain script, `FlipperEmulator 13.7.bat` does the same, but it cannot install or update itself.
+1. **Download** `FlipperEmulator 17.2.exe` from the folder `Public Releases/FlipperEmulator 17.2`. If you prefer a plain script, `FlipperEmulator 17.2.bat` does the same, but it cannot install or update itself.
 2. **Double-click** the file. On the first start it asks whether to **install** the program:
    - **Yes** - the program is copied to your user folder, gets a Start menu entry, a desktop icon and an entry in **Apps & features**. No administrator rights are needed.
    - **No** - it runs from where it is (portable) and does not ask again.
@@ -852,16 +852,16 @@ Since version **13.0** Flipper Emulator also runs on Linux. The window, the page
 
 **Easiest: the AppImage.**
 
-1. Download the AppImage for your PC from the [Releases page](https://github.com/wasabicover258/Flipper-Emulator/releases): `FlipperEmulator-13.7-x86_64.AppImage` for normal PCs and laptops, `FlipperEmulator-13.7-aarch64.AppImage` for ARM64 devices.
-2. Make it executable (right-click > Properties > Permissions > *Allow executing*, or `chmod +x FlipperEmulator-13.7-*.AppImage`) and **double-click** it.
+1. Download the AppImage for your PC from the folder `Public Releases/FlipperEmulator 17.2`: `FlipperEmulator-17.2-x86_64.AppImage` for normal PCs and laptops, `FlipperEmulator-17.2-aarch64.AppImage` for ARM64 devices.
+2. Make it executable (right-click > Properties > Permissions > *Allow executing*, or `chmod +x FlipperEmulator-17.2-*.AppImage`) and **double-click** it.
 3. A **setup window** shows each step. It asks **once for your password** (sudo) to install the system packages the app needs (Mono, QEMU, zstd, bubblewrap, Python, ...) and a small administrator helper, then installs Flipper Emulator for your user and puts a **Flipper Emulator** icon on the desktop and in the application menu.
 4. The app window opens. From now on, start it from the icon - one click, everything opens, exactly like on Windows. Double-clicking the AppImage again simply opens the installed app (or updates it if the AppImage is newer).
 
-**Alternative: the installer script.** Download `FlipperEmulator 13.7.sh` and start it once:
+**Alternative: the installer script.** Download `FlipperEmulator 17.2.sh` and start it once:
 
 ```bash
 cd ~/Downloads
-bash "FlipperEmulator 13.7.sh"
+bash "FlipperEmulator 17.2.sh"
 ```
 
 It shows the same setup window (`--text` shows the setup in the terminal instead). Run the AppImage or the installer as your normal user, not as root and not with `sudo` in front.
@@ -880,7 +880,7 @@ It shows the same setup window (`--text` shows the setup in the terminal instead
 
 | Windows | Linux |
 |---|---|
-| Program file `FlipperEmulator 13.7.exe` | `FlipperEmulator-13.7-x86_64.AppImage` / `-aarch64.AppImage` or `FlipperEmulator 13.7.sh` (installer) - the program itself is a Mono/.NET build of the same window code |
+| Program file `FlipperEmulator 17.2.exe` | `FlipperEmulator-17.2-x86_64.AppImage` / `-aarch64.AppImage` or `FlipperEmulator 17.2.sh` (installer) - the program itself is a Mono/.NET build of the same window code |
 | `%LOCALAPPDATA%\FlipperOneDemo` | `~/.local/share/FlipperOneDemo` |
 | PC file backup `%LOCALAPPDATA%\FlipperOneDemoFiles` | `~/.local/share/FlipperOneDemoFiles` |
 | Private WSL environment "FlipperOne" | No WSL needed. The FlipCTL preview runs in a private **bubblewrap** sandbox (its own "root", its own processes, no access to your Wi-Fi, services, sound or devices). The Flipper Zero emulator (Renode) runs directly in `~/.local/share/FlipperOneDemo/flipper-zero-emulator`. |
@@ -944,7 +944,7 @@ Since version **14.0** Flipper Emulator also runs on the Mac (experimental). The
 
 ---
 
-## Version 17.2 (development build, Bluetooth handed back cleanly)
+## Version 17.2 (current release, Bluetooth handed back cleanly)
 
 17.1 stopped handing over the PC's own Bluetooth. That was the wrong fix: the hand-over itself works, the problem was *how* the adapter came back. It went wrong when **Give back to Windows** was clicked without **Turn off** first, and the same could happen at **Stop All**, which ended the emulator while Flipper OS was still using the adapter. In both cases Windows got the adapter back while Linux had not let go of it, and Windows could not start it again (device manager *Error*, `CM_PROB_DEVICE_RESET`) until the PC had been without power. 17.2:
 
@@ -968,7 +968,7 @@ SHA-256 of the build files (also in `SHA256SUMS.txt`):
 | `FlipperEmulator-17.2.pkg` | `8B5D8FF3F2CA195048FF5C99C8B3BC4EF7F82931B3DD1A63D0040A08ECDD65C5` |
 | `FlipperEmulator 17.2 macOS source.zip` | `13E3B61568B086AF0F1ECF66DDB24F49D125589B741DB1A5769FD694922DE8CA` |
 
-The files are in `DevBuilds/FlipperEmulator 17.2`.
+**17.2 is the current public release:** the files are in `Public Releases/FlipperEmulator 17.2` (and in `DevBuilds/FlipperEmulator 17.2`).
 
 ---
 
@@ -1523,7 +1523,7 @@ The files are in `DevBuilds/FlipperEmulator 13.8`. The Windows part could not be
 
 ---
 
-## Version 13.7 (current release)
+## Version 13.7 (previous release)
 
 Version **13.7** is the first public release with the **Linux version** and fixes the start of the real Flipper OS with newer images:
 

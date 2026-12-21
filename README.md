@@ -16,7 +16,7 @@ On Windows, download `FlipperEmulator 13.7.exe`, double-click it and (if you lik
 - **Flipper OS + File Manager** - starts both and opens the OS and the file/app shelf in two browser tabs. Upload files from Windows, install your own Flipper app bundles and launch them under **Apps**.
 - **Flipper Zero emulator** - runs the real Flipper Zero firmware (STM32WB55) in Renode and shows it in a window that looks and works like the qFlipper desktop app: live screen with D-pad and keys, device information and a **file manager for the emulated SD card** (upload, download, rename, delete, new folders, backup and restore). It runs at real Flipper Zero speed, so a normal click is a short press and only a held key is a long press.
 
-**New in 14.x: macOS (experimental, development build).** Download `FlipperEmulator-16.3.pkg`, double-click it and the installer puts Flipper Emulator into *Applications* with an icon on your desktop - same window, same buttons, same functions. See [macOS](#macos).
+**New in 14.x: macOS (experimental, development build).** Download `FlipperEmulator-16.4.pkg`, double-click it and the installer puts Flipper Emulator into *Applications* with an icon on your desktop - same window, same buttons, same functions. See [macOS](#macos).
 
 **New in 13.x: Linux (experimental).** The same app now also runs on Linux (tested on Kali; Debian, Ubuntu, Arch and others, x86_64 and ARM64): same window, same buttons, same functions. Download the `.AppImage` for your PC and double-click it, and from then on it opens from its desktop icon like on Windows. See [Linux](#linux).
 
@@ -24,7 +24,7 @@ New in 10.x and 11.x: choose the **colorway** of your Flipper One (Stock, Snow, 
 
 > **Stable helper, experimental emulation:** 13.7 is the current release. It brings the Linux version, finds the newest Flipper OS image by itself and reads the root file system of the image directly, so newer Flipper OS builds start again (see [Version 13.7](#version-137-current-release)). The Windows app is otherwise unchanged from 12.2: on top of the program (`.exe`), colorways and in-app updates from 10.x it adds the **Community & Feedback** button: a direct way to write to the project on GitHub. It keeps everything from 9.1 (qFlipper-style Flipper Zero window), 8.0 (redesigned app window, one-click **Uninstall Everything**), 7.11 (real-time Flipper Zero emulation) and 6.6 (app shelf, factory reset). Earlier releases remain available as `.bat` files. The real-OS mode itself remains experimental because QEMU emulates hardware the image was not built for.
 
-> **Development build 16.3:** fixes *"The drivers for Wi-Fi and sound could not be prepared ... ended with code 2"* (Hardware tab): the driver build was missing the PC-side C compiler. See [Version 16.3](#version-163-development-build-driver-build-fix).
+> **Development build 16.4:** plug and play - sound should now work without any setup (fixes *"The emulator has no sound card"*), and Bluetooth is set up with one click on **Set up** in the Hardware tab. See [Version 16.4](#version-164-development-build-plug-and-play-sound-and-bluetooth).
 
 > **Development build 16.2:** the File Manager has a new **Hardware** tab: speakers, microphone, Wi-Fi, Bluetooth and the network cable of the emulated Flipper in one place - what works, why something does not, and switches to turn each one on or off. See [Hardware tab](#hardware-tab) and [Version 16.2](#version-162-development-build-hardware-tab).
 
@@ -77,6 +77,7 @@ New in 10.x and 11.x: choose the **colorway** of your Flipper One (Stock, Snow, 
 - [Security Note](#security-note)
 - [Linux](#linux)
 - [macOS](#macos)
+- [Version 16.4 (development build, plug and play sound and Bluetooth)](#version-164-development-build-plug-and-play-sound-and-bluetooth)
 - [Version 16.3 (development build, driver build fix)](#version-163-development-build-driver-build-fix)
 - [Version 16.2 (development build, Hardware tab)](#version-162-development-build-hardware-tab)
 - [Version 16.1 (development build, sound and Bluetooth)](#version-161-development-build-sound-and-bluetooth)
@@ -564,14 +565,18 @@ How it works:
 
 Since 16.1 the real Flipper OS plays its sound (videos, games, system sounds) on the **speakers of your PC**. Before, it was silent: QEMU had no sound card, and the Flipper OS kernel has no driver for QEMU's sound card.
 
-- QEMU gets a virtio sound card (`virtio-sound-device`, QEMU 8.2 or newer), played with DirectSound on Windows and PipeWire, PulseAudio or ALSA on Linux.
+- QEMU gets a virtio sound card (since 16.4 `virtio-sound-pci`, QEMU 8.2 or newer), played with DirectSound on Windows and PipeWire, PulseAudio or ALSA on Linux.
 - The driver for it (`virtio_snd`) is built once for the exact kernel of the Flipper OS image, together with the Wi-Fi driver (see [Wi-Fi of your PC in the Flipper](#wi-fi-of-your-pc-in-the-flipper)): same source, same checks. A start of the Flipper OS loads it; it only runs in the emulator.
 - **macOS:** no sound yet. The Flipper OS runs in a virtual machine there that has no sound output.
 - Software emulation is slow, so sound can stutter when the Flipper is busy.
 
 ### Bluetooth (Windows, opt-in)
 
-QEMU cannot emulate a Bluetooth chip, and a simulated one could not reach your real Bluetooth devices. 16.1 can therefore hand the **Bluetooth adapter of your PC** to the emulated Flipper:
+QEMU cannot emulate a Bluetooth chip, and a simulated one could not reach your real Bluetooth devices. 16.1 can therefore hand the **Bluetooth adapter of your PC** to the emulated Flipper.
+
+**Since 16.4 (easiest):** open the **Hardware** tab of the File Manager and click **Set up** under Bluetooth. Flipper Emulator does the rest: it installs usbipd-win if needed, picks the Bluetooth adapter, shares it (Windows asks for administrator rights) and the running Flipper attaches it right away - no restart.
+
+The older way still works:
 
 1. Start menu: **Flipper Bluetooth (use the PC adapter)** (or `FlipperEmulator.exe bluetooth`).
 2. If needed, it installs **usbipd-win** (open source, also used for WSL) with `winget`, lists the USB devices with Bluetooth adapters first, and shares the chosen one (Windows asks for administrator rights once).
@@ -922,6 +927,33 @@ Since version **14.0** Flipper Emulator also runs on the Mac (experimental). The
 **Why "Open Anyway"?** Apple only lets installers open without a warning if they are signed and notarized with a paid Apple Developer account. This community project does not have one. You can check the file yourself: `shasum -a 256 ~/Downloads/FlipperEmulator-14.5.pkg` must show the checksum from `SHA256SUMS.txt`. Everything the installer and the app download is pinned to an exact checksum, and Multipass is only installed if it carries Canonical's Apple signature (details in [SECURITY.md](SECURITY.md)).
 
 **Source:** the Mac app (Python), the install script and the build tools are in `FlipperEmulator 14.5 macOS source.zip` next to the installer; the package itself is built on Linux without Mac tools.
+
+---
+
+## Version 16.4 (development build, plug and play sound and Bluetooth)
+
+Goal of **16.4**: the hardware of the emulated Flipper works without the user having to do anything.
+
+- **Sound fixed:** 16.3 showed *"The emulator has no sound card (QEMU started without sound)"* although QEMU had one. The sound card was attached to the old (legacy) virtio bus of QEMU's `virt` machine, which the Flipper OS sound driver does not accept. It is now a PCI card (`virtio-sound-pci`) on Windows, Linux and the Mac's Linux environment. No setup: start the real Flipper OS and the sound plays on the PC speakers. If the card is there but the driver still refuses it, the Hardware tab now says so with the kernel's message.
+- **Bluetooth with one click (Windows):** the Hardware tab has a **Set up** button. The app window picks up the request within a few seconds and does everything itself: installs usbipd-win if needed (winget), chooses the USB Bluetooth adapter, shares it (one Windows administrator prompt) and tells the Flipper, which attaches it without a restart. Turning Bluetooth off in the tab gives the adapter back to Windows; `FlipperEmulator.exe bluetooth off` removes it for good.
+- **Clearer errors:** if writing Wi-Fi, sound or Bluetooth into the Flipper OS image fails on Windows, the Hardware tab now shows the reason.
+- Everything else is installed automatically as before (drivers are built once on the first start, a few minutes).
+
+Not testable here: the sound and Bluetooth inside a running Flipper OS on a real PC. The driver build, the image changes, the Hardware tab and the new File Manager endpoints were tested.
+
+SHA-256 of the build files (also in `SHA256SUMS.txt`):
+
+| File | SHA-256 |
+|---|---|
+| `FlipperEmulator 16.4.exe` | `D9F81A8D84C620CB83D6B66330D04701BFB400E913E87EDA20605EC3D494D8A6` |
+| `FlipperEmulator 16.4.bat` | `A780DCC8475EF2FDE864B7B6176A5660C8DCE5CE098EC9DADF35110C04418D76` |
+| `FlipperEmulator 16.4.sh` | `0981EDFE320CD2CF7B06CEB83183ED7F03BC6B5E00BD581B49E604260EEE5F45` |
+| `FlipperEmulator-16.4-x86_64.AppImage` | `1D2AFC421B934D1C42A317BF8DCF94BA9C79C9DC0A85CAB85EB4C24015B9F766` |
+| `FlipperEmulator-16.4-aarch64.AppImage` | `66A2AA1A8BF06761EFBE575B688AE60E4DC1A339DD8762E21A60FD767D7B1812` |
+| `FlipperEmulator-16.4.pkg` | `D7C5C8B52CE97C9CA7931A2D2700B733A1423EB58B8EDC8A433EFD66E328B86B` |
+| `FlipperEmulator 16.4 macOS source.zip` | `A6E89752F1468858A7D7C14B05278C519EB20F17B400FA077D380E7930DFEB45` |
+
+The files are in `DevBuilds/FlipperEmulator 16.4`.
 
 ---
 

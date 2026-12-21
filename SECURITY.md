@@ -6,7 +6,8 @@ Flipper Emulator is an unofficial community project. It sets up emulators and do
 
 | Version | Security fixes |
 |---|---|
-| 16.3 (development build) and newer | yes |
+| 16.4 (development build) and newer | yes |
+| 16.3 (development build) | no, update to 16.4 |
 | 16.2 (development build) | yes |
 | 16.1 (development build) | yes |
 | 16.0 (development build) | yes |
@@ -39,6 +40,7 @@ What the program protects against:
 | Wi-Fi of the PC in the emulator (since 16.0) | The PC's Wi-Fi name and (Windows/Linux, if the system gives it out) password are read only to set up the virtual network inside the user's own Flipper OS image. The password is stored there only as the derived WPA key in a root-only file (`/usr/local/lib/flipper-one-demo/wifi/ap.conf`, mode 0600); on the PC it exists only for the moment of writing (temporary file, deleted right away). The access point lives in a separate network namespace inside the emulator and can not reach the real Wi-Fi. Writing into the image refuses links that leave it. Turn it off with `wifi off`. |
 | PC Bluetooth adapter over USB/IP (Windows, since 16.1, opt-in) | Only after the user chooses a device in the `bluetooth` dialog. usbipd-win (installed with `winget`, which checks the package hash) shares only that device; the emulated Flipper attaches it through QEMU's user network at `10.0.2.2:3240`. While shared, usbipd-win listens on port 3240 of the PC (depending on the Windows firewall also reachable from the local network); `bluetooth off` unshares it. The bus id written into the image is checked against a strict pattern. |
 | Hardware tab switches (since 16.2) | The File Manager (user `user`, token-protected like every change) writes one line `<wifi|sound|bt|net> <on|off>` to `~/.local/state/flipper-emulator/hw-request`. A root service of the emulator (only on the QEMU `virt` machine) reads at most 64 bytes, accepts only that exact pattern (links are ignored) and switches; nothing from the request is executed or echoed. |
+| Bluetooth "Set up" button (since 16.4, Windows) | The tab only sets a flag in the File Manager (token-protected). The app window on the PC asks `GET /api/hw/pc` on `127.0.0.1` for this flag; it never runs anything the page sends. It then runs the same steps as `FlipperEmulator.exe bluetooth` (winget package `dorssel.usbipd-win`, `usbipd bind` with a Windows administrator prompt) and answers with the token of the page (`POST /api/hw/pc-bt`). The File Manager accepts only a USB bus id matching `^[0-9]{1,3}-[0-9]{1,3}(\.[0-9]{1,3}){0,5}$` and passes it on as `btid <busid>`; the root service checks the same pattern again. |
 | Self-update | Only release files of this repository (`github.com/<repo>/releases/download/...`), and only with the SHA-256 that GitHub publishes for the file. Without a published checksum the update is refused. |
 | Linux administrator helper | See below. |
 
@@ -87,7 +89,7 @@ Archives are unpacked with path checks (no "zip slip").
 
 ### macOS (since 14.0, experimental)
 
-- `FlipperEmulator-<version>.pkg` is **not signed or notarized** (that needs a paid Apple Developer account). macOS therefore blocks it at the first double-click and you allow it once under *System Settings > Privacy & Security > Open Anyway*. Check the SHA-256 against `SHA256SUMS.txt` first: `shasum -a 256 FlipperEmulator-16.3.pkg`.
+- `FlipperEmulator-<version>.pkg` is **not signed or notarized** (that needs a paid Apple Developer account). macOS therefore blocks it at the first double-click and you allow it once under *System Settings > Privacy & Security > Open Anyway*. Check the SHA-256 against `SHA256SUMS.txt` first: `shasum -a 256 FlipperEmulator-16.4.pkg`.
 - The package contains only the program files (Python code, pictures, fonts, the Linux installer for the virtual machine) and an install script, no Mac programs. The script runs as root during the installation: it downloads Python and Qt for Python with fixed checksums, puts `Flipper Emulator.app` into `/Applications`, a link on the desktop of the logged-in user, and logs every step to `/var/log/flipper-emulator-install.log`. Nothing is installed as a background service.
 - The Linux parts run in a private Ubuntu virtual machine ("flipperone") managed by Multipass, the Mac counterpart of WSL. The app talks to it only over SSH with its own key (`~/Library/Application Support/FlipperOneDemo/vm/id_ed25519`, created on the Mac) and forwards the local ports to `127.0.0.1` on the Mac. The virtual machine's network is only reachable from this Mac. Inside it the same Linux version of Flipper Emulator runs with all protections listed above.
 - To clean up after an interrupted run, the app stops its own unfinished actions and the administrator helper inside the virtual machine (as the VM's default user `ubuntu`, which has administrator rights there) and may restart the virtual machine once. Nothing on the Mac itself is touched.

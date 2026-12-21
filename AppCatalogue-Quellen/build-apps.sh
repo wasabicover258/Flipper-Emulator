@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds the "MP4 Player" and "Bluetooth" apps for the Flipper One (aarch64 AppImages)
+# Builds the "MP4 Player", "Bluetooth" and "YouTube" apps for the Flipper One (aarch64 AppImages)
 # for the App store of the Flipper Emulator's File Manager.
 #
 # Needs: aarch64-linux-gnu-gcc, mksquashfs (squashfs-tools), the SDL2 headers (libsdl2-dev,
@@ -9,6 +9,14 @@
 #   ./build-ffmpeg.sh <ffmpeg-source n7.1.1> ff-a64 aarch64
 #   ./build-apps.sh <ff-a64> <appimage-runtime-aarch64> <out-dir>
 # The AppImage runtime is the standard type 2 runtime (github.com/AppImage/type2-runtime).
+#
+# The YouTube app also needs (set as environment variables):
+#   YT_PYLIB  a folder with the Python packages yt_dlp and yt_dlp_ejs, unpacked from
+#             pip download --no-deps yt-dlp==2026.12.12 yt-dlp-ejs==0.9.0
+#   YT_QJS    QuickJS-ng v0.18.0 for aarch64 (github.com/quickjs-ng/quickjs), built static:
+#             cmake -DCMAKE_C_COMPILER=aarch64-linux-gnu-gcc -DCMAKE_SYSTEM_NAME=Linux
+#                   -DCMAKE_SYSTEM_PROCESSOR=aarch64 -DBUILD_SHARED_LIBS=OFF
+#                   -DCMAKE_EXE_LINKER_FLAGS=-static ; cmake --build . --target qjs_exe
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 FF=$(cd "$1" && pwd); RUNTIME=$2; OUT=$3
@@ -66,15 +74,37 @@ name = "MP4 Player"
 icon = "mp4-player.png"
 wayland = "./AppRun"
 EOF
-pack mp4-player "MP4 Player" 1.1 "Plays videos with sound on the Flipper One"
+pack mp4-player "MP4 Player" 1.2 "Plays videos with sound on the Flipper One"
 
 # --- Bluetooth
 A=$W/bluetooth.AppDir; mkdir -p "$A/usr/bin"
-$CC $CFLAGS "$HERE/bluetooth/bluetooth.c" -o "$A/usr/bin/bluetooth" -lpthread -ldl -s
+$CC $CFLAGS "$HERE/bluetooth/bluetooth.c" -o "$A/usr/bin/bluetooth" -lm -lpthread -ldl -s
 cat > "$A/app.toml" <<'EOF'
 # Bluetooth (Flipper Emulator): find, pair and connect Bluetooth devices.
 name = "Bluetooth"
 icon = "bluetooth.png"
 wayland = "./AppRun"
 EOF
-pack bluetooth "Bluetooth" 1.0 "Pairs and connects Bluetooth devices"
+pack bluetooth "Bluetooth" 1.1 "Pairs and connects Bluetooth devices"
+
+# --- YouTube
+if [ -n "${YT_PYLIB:-}" ] && [ -n "${YT_QJS:-}" ]; then
+A=$W/youtube.AppDir; mkdir -p "$A/usr/bin" "$A/usr/share/youtube" "$A/usr/lib/youtube/python" "$A/usr/share/doc/youtube"
+$CC $CFLAGS -I"$FF/include" "$HERE/youtube/youtube.c" -o "$A/usr/bin/youtube" \
+    "$FF/lib/libavformat.a" "$FF/lib/libavcodec.a" "$FF/lib/libswscale.a" "$FF/lib/libswresample.a" "$FF/lib/libavutil.a" \
+    -lm -lpthread -ldl -s
+cp "$YT_QJS" "$A/usr/bin/qjs"; chmod 0755 "$A/usr/bin/qjs"; ${STRIP:-aarch64-linux-gnu-strip} "$A/usr/bin/qjs"
+cp "$HERE/youtube/yt-helper.py" "$A/usr/share/youtube/"
+cp -r "$YT_PYLIB/." "$A/usr/lib/youtube/python/"
+find "$A/usr/lib/youtube/python" -name __pycache__ -prune -exec rm -rf {} +
+# compiled once for Python 3.13 (Debian 13 of the Flipper): starts faster, nothing is written at run time
+python3 -m compileall -q --invalidation-mode unchecked-hash "$A/usr/lib/youtube/python" "$A/usr/share/youtube" || true
+cp "$HERE/youtube/NOTICE.txt" "$HERE/youtube/LICENSE.quickjs-ng" "$HERE/mp4-player/COPYING.LGPLv2.1" "$A/usr/share/doc/youtube/"
+cat > "$A/app.toml" <<'EOF'
+# YouTube (Flipper Emulator): browse, search and watch YouTube videos on the panel.
+name = "YouTube"
+icon = "youtube.png"
+wayland = "./AppRun"
+EOF
+pack youtube "YouTube" 1.0 "Watch YouTube videos on the Flipper One"
+fi

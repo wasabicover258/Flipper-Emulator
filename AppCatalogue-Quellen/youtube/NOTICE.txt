@@ -1,0 +1,22 @@
+YouTube app for the Flipper One (Flipper Emulator)
+
+The app itself (youtube.c, yt-helper.py) is MIT licensed.
+
+It includes, unchanged:
+- yt-dlp 2026.12.12 (https://github.com/yt-dlp/yt-dlp), The Unlicense (public domain).
+  Some files of yt-dlp carry their own licenses; see yt_dlp-2026.12.12.dist-info/licenses
+  in usr/lib/youtube/python.
+- yt-dlp-ejs 0.9.0 (https://github.com/yt-dlp/ejs), Unlicense AND MIT AND ISC;
+  see yt_dlp_ejs-0.9.0.dist-info/licenses in usr/lib/youtube/python.
+- QuickJS-ng 0.18.0 (https://github.com/quickjs-ng/quickjs), MIT License,
+  Copyright (c) 2017-2024 Fabrice Bellard, Charlie Gordon and the QuickJS-ng contributors.
+  Built from the v0.18.0 tag, statically for aarch64 (usr/bin/qjs).
+- FFmpeg n7.1.1 (https://ffmpeg.org), a small decoders-only build under the
+  GNU LGPL 2.1 (COPYING.LGPLv2.1), linked statically into usr/bin/youtube.
+  The build configuration is in build-ffmpeg.sh of the Flipper Emulator repository
+  (AppCatalogue-Quellen); you may relink the app against your own FFmpeg build
+  using the source in the same place.
+
+YouTube is a trademark of Google LLC. This app is not made or endorsed by Google or
+YouTube. It shows public videos the way a web browser would; respect YouTube's terms
+and the rights of the people who made the videos.

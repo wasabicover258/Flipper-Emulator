@@ -16,9 +16,9 @@
 #include <signal.h>
 #include <sys/wait.h>
 #include <time.h>
-#include "ui.h"
+#include "icons.h"
 
-#define VERSION "1.0"
+#define VERSION "1.1"
 #define MAXDEV 64
 
 typedef struct {
@@ -298,19 +298,63 @@ static void start_job(int j, const char *mac) {
 }
 static int working(void) { return job != JOB_NONE || job_busy || pending_job != JOB_NONE; }
 
-static const char *kind(const Dev *d) {
-    if (strstr(d->icon, "audio") || strstr(d->icon, "headset") || strstr(d->icon, "headphone")) return "audio";
-    if (strstr(d->icon, "keyboard")) return "keyboard";
-    if (strstr(d->icon, "mouse")) return "mouse";
-    if (strstr(d->icon, "phone")) return "phone";
-    if (strstr(d->icon, "computer")) return "computer";
-    if (strstr(d->icon, "gaming") || strstr(d->icon, "joystick")) return "gamepad";
-    return "";
+/* what kind of device: BlueZ's icon name first, then the device's name */
+static int dev_kind(const Dev *d) {
+    const char *ic = d->icon;
+    char n[64]; size_t i;
+    for (i = 0; d->name[i] && i < sizeof n - 1; i++) n[i] = (char)tolower((unsigned char)d->name[i]);
+    n[i] = 0;
+    if (strstr(ic, "keyboard")) return IC_KEYBOARD;
+    if (strstr(ic, "mouse") || strstr(ic, "tablet")) return IC_MOUSE;
+    if (strstr(ic, "gaming") || strstr(ic, "joystick")) return IC_GAMEPAD;
+    if (strstr(ic, "headset") || strstr(ic, "headphone")) return IC_HEADPHONES;
+    if (strstr(ic, "video-display") || strstr(ic, "tv")) return IC_TV;
+    if (strstr(ic, "audio") || strstr(ic, "speaker") || strstr(ic, "multimedia")) return IC_SPEAKER;
+    if (strstr(ic, "phone")) return IC_PHONE;
+    if (strstr(ic, "computer")) return IC_COMPUTER;
+    if (strstr(ic, "printer")) return IC_PRINTER;
+    if (strstr(ic, "camera")) return IC_CAMERA;
+    if (strstr(ic, "watch")) return IC_WATCH;
+    if (strstr(n, "keyboard") || strstr(n, "keys")) return IC_KEYBOARD;
+    if (strstr(n, "mouse") || strstr(n, "mx ") || strstr(n, "trackpad")) return IC_MOUSE;
+    if (strstr(n, "controller") || strstr(n, "gamepad") || strstr(n, "xbox") || strstr(n, "dualsense") || strstr(n, "dualshock") || strstr(n, "joy-con") || strstr(n, "pro controller")) return IC_GAMEPAD;
+    if (strstr(n, "buds") || strstr(n, "airpods") || strstr(n, "headphone") || strstr(n, "headset") || strstr(n, "wh-") || strstr(n, "wf-") || strstr(n, "earbud") || strstr(n, "bose qc")) return IC_HEADPHONES;
+    if (strstr(n, " tv") || strstr(n, "tv ") || strstr(n, "[tv]") || strstr(n, "bravia") || strstr(n, "fire tv") || strstr(n, "chromecast") || strstr(n, "monitor")) return IC_TV;
+    if (strstr(n, "speaker") || strstr(n, "jbl") || strstr(n, "soundbar") || strstr(n, "boom") || strstr(n, "sonos") || strstr(n, "echo")) return IC_SPEAKER;
+    if (strstr(n, "watch") || strstr(n, "band")) return IC_WATCH;
+    if (strstr(n, "iphone") || strstr(n, "galaxy") || strstr(n, "pixel") || strstr(n, "phone")) return IC_PHONE;
+    if (strstr(n, "macbook") || strstr(n, "laptop") || strstr(n, "-pc") || strstr(n, "desktop")) return IC_COMPUTER;
+    return IC_BT;
+}
+
+static const char *state_text(const Dev *d) {
+    return d->connected ? "Connected" : d->paired ? "Paired" : "New";
 }
 
 static const char *spinner(void) {
-    static const char *s[] = { "-", "\\", "|", "/" };
-    return s[(pSDL_GetTicks() / 200) % 4];
+    static const char *sp[] = { "-", "\\", "|", "/" };
+    return sp[(pSDL_GetTicks() / 200) % 4];
+}
+
+/* one line of text, cut with "..." to fit w pixels */
+static void text_fit(int x, int y, const char *t, uint8_t c, int w) {
+    char buf[96]; int max = w / 6;
+    if (max < 2) return;
+    if ((int)strlen(t) <= max) { ui_text(x, y, t, c, w); return; }
+    snprintf(buf, sizeof buf, "%.*s..", max - 2, t);
+    ui_text(x, y, buf, c, w);
+}
+static void text_center(int cx, int y, const char *t, uint8_t c, int w) {
+    int max = w / 6, len = (int)strlen(t);
+    int shown = len > max ? max : len;
+    text_fit(cx - shown * 3, y, t, c, w);
+}
+
+/* a small rounded "chip" with text, for states */
+static void chip(int x, int y, const char *t, int inverted) {
+    int w = ui_text_w(t) + 6;
+    if (inverted) ui_rrect(x, y, w, 11, 2, 255, 1); else ui_rrect(x, y, w, 11, 2, 0, 1);
+    ui_text(x + 3, y + 1, t, inverted ? 0 : 255, 0);
 }
 
 /* ---- screens --------------------------------------------------------------------------- */
@@ -321,12 +365,12 @@ static void device_screen(const char *mac) {
         pthread_mutex_lock(&lock);
         for (int i = 0; i < ndev; i++) if (!strcmp(devs[i].mac, mac)) { d = devs[i]; found = 1; }
         pthread_mutex_unlock(&lock);
-        if (!found) { memset(&d, 0, sizeof d); snprintf(d.mac, sizeof d.mac, "%s", mac); snprintf(d.name, sizeof d.name, "%s", mac); }
-        const char *acts[4]; int ids[4]; int na = 0;
+        if (!found) { memset(&d, 0, sizeof d); snprintf(d.mac, sizeof d.mac, "%s", mac); snprintf(d.name, sizeof d.name, "Bluetooth device"); }
+        const char *acts[3]; int ids[3]; int na = 0;
         if (!d.paired) { acts[na] = "Pair and connect"; ids[na++] = JOB_PAIR; }
         else if (!d.connected) { acts[na] = "Connect"; ids[na++] = JOB_CONNECT; }
         else { acts[na] = "Disconnect"; ids[na++] = JOB_DISCONNECT; }
-        if (d.paired || found) { acts[na] = "Forget"; ids[na++] = JOB_FORGET; }
+        if (d.paired || found) { acts[na] = "Forget device"; ids[na++] = JOB_FORGET; }
         if (sel >= na) sel = na - 1;
 
         int k = ui_key();
@@ -338,33 +382,73 @@ static void device_screen(const char *mac) {
         if (k == K_OK && can) {
             start_job(ids[sel], d.mac);
             if (ids[sel] == JOB_FORGET) {
-                while (working()) { ui_clear(255); ui_header("Bluetooth", NULL); ui_textf(4, 60, 0, "Forgetting ... %s", spinner()); ui_present(); pSDL_Delay(50); }
+                while (working()) { ui_clear(255); ui_header("Bluetooth", NULL); text_center(UI_W / 2, 66, "Forgetting the device ...", 0, UI_W); ui_present(); pSDL_Delay(50); }
                 return;
             }
         }
 
+        int kd = dev_kind(&d);
         ui_clear(255);
-        ui_header(d.name, NULL);
-        ui_textf(4, 16, 0, "%s", d.mac);
-        int y = 28;
-        char st[120];
-        snprintf(st, sizeof st, "%s%s%s%s", d.connected ? "Connected" : d.paired ? "Paired, not connected" : "Not paired",
-                 kind(&d)[0] ? " - " : "", kind(&d), "");
-        ui_text(4, y, st, 0, UI_W - 8); y += 11;
-        if (d.have_rssi) { ui_textf(4, y, 0, "Signal %d dBm", d.rssi); y += 11; }
-        y += 3;
+        ui_header(icon_name(kd), NULL);
+        /* left: big icon in a rounded frame */
+        ui_rrect(6, 18, 60, 60, 3, 0, 0);
+        draw_icon(kd, 12, 24, 2, 0, 255);
+        if (d.have_rssi && !d.connected) draw_signal(52, 82, d.rssi, 0);
+        /* right: name and state */
+        int x = 74, w = UI_W - x - 4;
+        char n1[64]; snprintf(n1, sizeof n1, "%s", d.name);
+        if ((int)strlen(n1) * 6 > w) {
+            /* two lines */
+            int cut = w / 6; char l1[64], l2[64];
+            snprintf(l1, sizeof l1, "%.*s", cut, n1);
+            snprintf(l2, sizeof l2, "%s", n1 + cut);
+            ui_text(x, 18, l1, 0, w); text_fit(x, 29, l2, 0, w);
+        } else ui_text(x, 18, n1, 0, w);
+        chip(x, 42, state_text(&d), d.connected);
+        /* actions */
+        int y = 60;
         for (int i = 0; i < na; i++) {
-            if (i == sel) { ui_fill(0, y - 1, UI_W, 11, 0); ui_text(8, y, acts[i], 255, 0); }
-            else ui_text(8, y, acts[i], 0, 0);
-            y += 12;
+            if (i == sel) { ui_rrect(x - 2, y - 2, w + 4, 14, 2, 0, 1); ui_text(x + 2, y, acts[i], 255, w); }
+            else { ui_rrect(x - 2, y - 2, w + 4, 14, 2, 0, 0); ui_text(x + 2, y, acts[i], 0, w); }
+            y += 17;
         }
         if (working() && job != JOB_SCAN && job != JOB_REFRESH) { ui_fill(0, UI_H - 24, UI_W, 12, 230); ui_textf(4, UI_H - 23, 0, "Working ... %s (up to 40 s)", spinner()); }
         else if (pending_job != JOB_NONE) { ui_fill(0, UI_H - 24, UI_W, 12, 230); ui_textf(4, UI_H - 23, 0, "Waiting for the scan ... %s", spinner()); }
-        else if (job_msg[0]) { ui_fill(0, UI_H - 24, UI_W, 12, 230); ui_text(4, UI_H - 23, job_msg, 0, UI_W - 8); }
+        else if (job_msg[0]) { ui_fill(0, UI_H - 24, UI_W, 12, 230); text_fit(4, UI_H - 23, job_msg, 0, UI_W - 8); }
         ui_footer("Ok: do it   Back: devices");
         ui_present();
         pSDL_Delay(40);
     }
+}
+
+/* the device grid: tile 0 is "Search", then one tile per device */
+#define COLS 3
+#define TW 84
+#define TH 54
+#define GX 1
+#define GY 15
+
+static void draw_tile(int idx, int sel, int top_row) {
+    int row = idx / COLS - top_row, col = idx % COLS;
+    if (row < 0 || row > 1) return;
+    int x = GX + col * (TW + 1), y = GY + row * (TH + 2);
+    int on = idx == sel;
+    uint8_t fg = on ? 255 : 0, bg = on ? 0 : 255;
+    if (on) ui_rrect(x, y, TW, TH, 3, 0, 1); else ui_rrect(x, y, TW, TH, 3, 0, 0);
+    if (idx == 0) {
+        draw_icon(IC_SCAN, x + (TW - 24) / 2, y + 5, 1, fg, bg);
+        if (scan_left > 0) { char t[24]; snprintf(t, sizeof t, "Searching %s", spinner()); text_center(x + TW / 2, y + 32, t, fg, TW - 4); char t2[16]; snprintf(t2, sizeof t2, "%d s", scan_left); text_center(x + TW / 2, y + 42, t2, fg, TW - 4); }
+        else { text_center(x + TW / 2, y + 32, adapter_ok ? "Search" : "Check again", fg, TW - 4); text_center(x + TW / 2, y + 42, "for devices", fg, TW - 4); }
+        return;
+    }
+    Dev *d = &devs[idx - 1];
+    int kd = dev_kind(d);
+    draw_icon(kd, x + (TW - 24) / 2, y + 4, 1, fg, bg);
+    if (d->connected) { ui_circle(x + TW - 9, y + 8, 3, fg, 1); }
+    else if (d->paired) { ui_circle(x + TW - 9, y + 8, 3, fg, 0); }
+    else if (d->have_rssi) draw_signal(x + TW - 16, y + 3, d->rssi, fg);
+    text_center(x + TW / 2, y + 31, d->name, fg, TW - 6);
+    text_center(x + TW / 2, y + 42, state_text(d), fg, TW - 6);
 }
 
 int main(void) {
@@ -375,14 +459,15 @@ int main(void) {
     start_job(JOB_REFRESH, NULL);
     int sel = 0, top = 0;
     unsigned last_refresh = pSDL_GetTicks();
-    const int ROW = 11, Y0 = 15, ROWS = (UI_H - Y0 - 24) / ROW;
     for (;;) {
         int k = ui_key();
         if (k == K_QUIT || k == K_CLOSE || k == K_BACK) break;
         pthread_mutex_lock(&lock);
-        int n = ndev + 1;    /* row 0: scan */
-        if (k == K_UP && sel > 0) sel--;
-        if (k == K_DOWN && sel < n - 1) sel++;
+        int n = ndev + 1;
+        if (k == K_LEFT && sel % COLS > 0) sel--;
+        if (k == K_RIGHT && sel % COLS < COLS - 1 && sel + 1 < n) sel++;
+        if (k == K_UP && sel >= COLS) sel -= COLS;
+        if (k == K_DOWN) { if (sel + COLS < n) sel += COLS; else if (sel / COLS < (n - 1) / COLS) sel = n - 1; }
         if (sel >= n) sel = n - 1;
         char mac[18] = "";
         if (sel > 0) snprintf(mac, sizeof mac, "%s", devs[sel - 1].mac);
@@ -391,40 +476,30 @@ int main(void) {
             if (sel == 0) { if (adapter_ok) start_job(JOB_SCAN, NULL); else start_job(JOB_REFRESH, NULL); }
             else { job_msg[0] = 0; device_screen(mac); }
         }
-        if (!working() && pSDL_GetTicks() - last_refresh > 6000) {
-            last_refresh = pSDL_GetTicks();
-            start_job(JOB_REFRESH, NULL);
-        }
-        if (sel < top) top = sel;
-        if (sel >= top + ROWS) top = sel - ROWS + 1;
+        if (!working() && pSDL_GetTicks() - last_refresh > 6000) { last_refresh = pSDL_GetTicks(); start_job(JOB_REFRESH, NULL); }
+        if (sel / COLS < top) top = sel / COLS;
+        if (sel / COLS > top + 1) top = sel / COLS - 1;
 
         ui_clear(255);
-        ui_header("Bluetooth", adapter_ok ? (powered ? "on" : "off") : "");
+        char right[32];
         pthread_mutex_lock(&lock);
-        for (int i = top; i < ndev + 1 && i < top + ROWS; i++) {
-            int y = Y0 + (i - top) * ROW;
-            char row[96];
-            if (i == 0) {
-                if (scan_left > 0) snprintf(row, sizeof row, "Scanning ... %s %d s", spinner(), scan_left);
-                else snprintf(row, sizeof row, adapter_ok ? "> Scan for devices" : "> Check again");
-            } else {
-                Dev *d = &devs[i - 1];
-                snprintf(row, sizeof row, "%s %s", d->connected ? "[*]" : d->paired ? "[+]" : "   ", d->name);
-            }
-            uint8_t fg = 0;
-            if (i == sel) { ui_fill(0, y - 1, UI_W, ROW, 0); fg = 255; }
-            ui_text(4, y, row, fg, UI_W - 8);
+        int conn = 0; for (int i = 0; i < ndev; i++) conn += devs[i].connected;
+        if (!adapter_ok) snprintf(right, sizeof right, "off");
+        else if (conn) snprintf(right, sizeof right, "%d connected", conn);
+        else snprintf(right, sizeof right, "%d device%s", ndev, ndev == 1 ? "" : "s");
+        ui_header("Bluetooth", right);
+        if (!adapter_ok && adapter_msg[0]) {
+            draw_icon(IC_BT, 8, 30, 2, 0, 255);
+            ui_wrap(66, 26, UI_W - 70, adapter_msg, 0);
+        } else {
+            for (int i = top * COLS; i < ndev + 1 && i < (top + 2) * COLS; i++) draw_tile(i, sel, top);
+            /* more below / above */
+            if (top > 0) { ui_line(UI_W - 6, GY + 2, UI_W - 3, GY - 1, 0); ui_line(UI_W - 3, GY - 1, UI_W, GY + 2, 0); }
+            if ((top + 2) * COLS < ndev + 1) { ui_fill(UI_W / 2 - 3, UI_H - 15, 7, 1, 0); ui_fill(UI_W / 2 - 2, UI_H - 14, 5, 1, 0); ui_fill(UI_W / 2 - 1, UI_H - 13, 3, 1, 0); }
         }
         pthread_mutex_unlock(&lock);
-        const char *msg = adapter_msg[0] ? adapter_msg : job_msg[0] ? job_msg : (ndev ? "[*] connected  [+] paired" : "No devices yet: Ok on Scan.");
-        if (!adapter_ok && adapter_msg[0]) {
-            ui_fill(0, 28, UI_W, UI_H - 40, 255);
-            ui_wrap(4, 32, UI_W - 8, adapter_msg, 0);
-        } else {
-            ui_fill(0, UI_H - 23, UI_W, 11, 230);
-            ui_text(3, UI_H - 22, msg, 0, UI_W - 6);
-        }
-        ui_footer(working() && scan_left == 0 && job != JOB_REFRESH ? "Working ..." : "Ok: open   Back: close");
+        if (job_msg[0] && !working()) ui_footer(job_msg);
+        else ui_footer(working() && scan_left == 0 && job != JOB_REFRESH ? "Working ..." : "Ok: open   Back: close");
         ui_present();
         pSDL_Delay(40);
     }

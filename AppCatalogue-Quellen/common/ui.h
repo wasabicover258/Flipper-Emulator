@@ -20,13 +20,14 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include <math.h>
 #include <SDL2/SDL.h>
 #include "font6x10.h"
 
 #define UI_W 256
 #define UI_H 144
 
-enum { K_NONE = 0, K_UP, K_DOWN, K_LEFT, K_RIGHT, K_OK, K_BACK, K_CLOSE, K_Z, K_X, K_C, K_V, K_B, K_QUIT };
+enum { K_NONE = 0, K_UP, K_DOWN, K_LEFT, K_RIGHT, K_OK, K_BACK, K_CLOSE, K_Z, K_X, K_C, K_V, K_B, K_QUIT, K_CHAR };
 
 #define SDLFN(name) static __typeof__(&name) p##name
 SDLFN(SDL_Init); SDLFN(SDL_InitSubSystem); SDLFN(SDL_QuitSubSystem); SDLFN(SDL_GetError);
@@ -48,6 +49,8 @@ typedef struct {
     int shot_frames, frame;
     const char *keys;      /* APP_KEYS test script */
     int dirty;
+    int text_mode;         /* letters, digits and space come as K_CHAR (ui.ch) */
+    int ch;
 } Ui;
 
 static Ui ui;
@@ -110,6 +113,47 @@ static void ui_clear(uint8_t c) { memset(ui.fb, c, sizeof ui.fb); }
 static void ui_rect(int x, int y, int w, int h, uint8_t c) {
     ui_fill(x, y, w, 1, c); ui_fill(x, y + h - 1, w, 1, c);
     ui_fill(x, y, 1, h, c); ui_fill(x + w - 1, y, 1, h, c);
+}
+
+static void ui_px(int x, int y, uint8_t c) {
+    if (x >= 0 && x < UI_W && y >= 0 && y < UI_H) ui.fb[y][x][0] = ui.fb[y][x][1] = ui.fb[y][x][2] = c;
+}
+static void ui_line(int x0, int y0, int x1, int y1, uint8_t c) {
+    int dx = abs(x1 - x0), sx = x0 < x1 ? 1 : -1, dy = -abs(y1 - y0), sy = y0 < y1 ? 1 : -1, err = dx + dy;
+    for (;;) {
+        ui_px(x0, y0, c);
+        if (x0 == x1 && y0 == y1) break;
+        int e2 = 2 * err;
+        if (e2 >= dy) { err += dy; x0 += sx; }
+        if (e2 <= dx) { err += dx; y0 += sy; }
+    }
+}
+/* circle outline (and filled disc) */
+static void ui_circle(int cx, int cy, int r, uint8_t c, int fill) {
+    for (int y = -r; y <= r; y++)
+        for (int x = -r; x <= r; x++) {
+            int d = x * x + y * y;
+            if (fill ? d <= r * r + r : (d <= r * r + r && d >= (r - 1) * (r - 1) + (r - 1))) ui_px(cx + x, cy + y, c);
+        }
+}
+/* rectangle with rounded corners (radius 1..3), outline or filled */
+static void ui_rrect(int x, int y, int w, int h, int rad, uint8_t c, int fill) {
+    if (fill) {
+        ui_fill(x + rad, y, w - 2 * rad, h, c);
+        ui_fill(x, y + rad, w, h - 2 * rad, c);
+        ui_circle(x + rad, y + rad, rad, c, 1); ui_circle(x + w - 1 - rad, y + rad, rad, c, 1);
+        ui_circle(x + rad, y + h - 1 - rad, rad, c, 1); ui_circle(x + w - 1 - rad, y + h - 1 - rad, rad, c, 1);
+        return;
+    }
+    ui_fill(x + rad, y, w - 2 * rad, 1, c); ui_fill(x + rad, y + h - 1, w - 2 * rad, 1, c);
+    ui_fill(x, y + rad, 1, h - 2 * rad, c); ui_fill(x + w - 1, y + rad, 1, h - 2 * rad, c);
+    if (rad >= 1) {
+        ui_px(x + 1, y + 1, c); ui_px(x + w - 2, y + 1, c); ui_px(x + 1, y + h - 2, c); ui_px(x + w - 2, y + h - 2, c);
+    }
+    if (rad >= 3) {
+        ui_px(x + 2, y + 1, c); ui_px(x + 1, y + 2, c); ui_px(x + w - 3, y + 1, c); ui_px(x + w - 2, y + 2, c);
+        ui_px(x + 2, y + h - 2, c); ui_px(x + 1, y + h - 3, c); ui_px(x + w - 3, y + h - 2, c); ui_px(x + w - 2, y + h - 3, c);
+    }
 }
 
 /* UTF-8 to Latin-1 for the font; other characters become '?'. Returns the next index. */
@@ -232,6 +276,7 @@ static int ui_key(void) {
             static const struct { const char *n; int k; } map[] = {
                 { "up", K_UP }, { "down", K_DOWN }, { "left", K_LEFT }, { "right", K_RIGHT },
                 { "ok", K_OK }, { "back", K_BACK }, { "z", K_Z }, { "x", K_X }, { "c", K_C }, { "wait", K_NONE } };
+            if (!strncmp(k, "ch:", 3) && k[3]) { ui.ch = k[3] == '_' ? ' ' : k[3]; return K_CHAR; }
             for (size_t m = 0; m < sizeof map / sizeof map[0]; m++)
                 if (!strcmp(k, map[m].n)) return map[m].k;
             return K_NONE;
@@ -240,6 +285,10 @@ static int ui_key(void) {
     while (pSDL_PollEvent(&ev)) {
         if (ev.type == SDL_QUIT) return K_QUIT;
         if (ev.type == SDL_KEYDOWN) {
+            SDL_Keycode sym = ev.key.keysym.sym;
+            if (ui.text_mode && ((sym >= SDLK_a && sym <= SDLK_z) || (sym >= SDLK_0 && sym <= SDLK_9) || sym == SDLK_SPACE || sym == SDLK_MINUS)) {
+                ui.ch = (int)sym; return K_CHAR;
+            }
             int k = ui_map_key(ev.key.keysym.sym);
             if (k != K_NONE) return k;
         }

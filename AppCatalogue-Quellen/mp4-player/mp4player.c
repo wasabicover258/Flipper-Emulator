@@ -27,7 +27,7 @@
 #include <libswresample/swresample.h>
 #include <libswscale/swscale.h>
 
-#define VERSION "1.1"
+#define VERSION "1.2"
 #define MAXF 500
 
 /* ---- file list ------------------------------------------------------------------------ */
@@ -153,6 +153,8 @@ static void sound_open(void) {
 /* ---- player --------------------------------------------------------------------------- */
 typedef struct {
     AVFormatContext *fmt;
+    AVFormatContext *afmt;  /* sound from a second file (YouTube gives picture and sound apart), or NULL */
+    int veof, aeof;
     AVCodecContext *vdec, *adec;
     int vi, ai;
     struct SwsContext *sws;
@@ -232,22 +234,51 @@ static void player_close(Player *p) {
     avcodec_free_context(&p->vdec);
     avcodec_free_context(&p->adec);
     avformat_close_input(&p->fmt);
+    avformat_close_input(&p->afmt);
 }
+static AVFormatContext *afmt_of(Player *p) { return p->afmt ? p->afmt : p->fmt; }
+
+/* other apps that build this player in (YouTube) can give their own reader */
+static AVIOContext *mp4_custom_io;
+static AVIOContext *mp4_custom_io2;     /* reader for mp4_audio_path */
+static const char *mp4_audio_path;      /* sound comes from this file instead */
+static const char *mp4_title = "MP4 Player";
+static int mp4_opened;  /* the file is open and its streams known */
 
 static int player_open(Player *p, const char *path) {
     memset(p, 0, sizeof *p);
     p->vi = p->ai = -1; p->volume = 100; p->audio_end_pts = NAN;
+    if (mp4_custom_io) {
+        p->fmt = avformat_alloc_context();
+        if (!p->fmt) { snprintf(p->err, sizeof p->err, "Out of memory."); return -1; }
+        p->fmt->pb = mp4_custom_io;
+    }
     int r = avformat_open_input(&p->fmt, path, NULL, NULL);
     if (r < 0) { av_strerror(r, p->err, sizeof p->err); return -1; }
     avformat_find_stream_info(p->fmt, NULL);
+    mp4_opened = 1;
     p->vi = av_find_best_stream(p->fmt, AVMEDIA_TYPE_VIDEO, -1, -1, NULL, 0);
     p->ai = av_find_best_stream(p->fmt, AVMEDIA_TYPE_AUDIO, -1, -1, NULL, 0);
+    if (mp4_audio_path) {
+        p->ai = -1;
+        p->afmt = avformat_alloc_context();
+        if (p->afmt && mp4_custom_io2) p->afmt->pb = mp4_custom_io2;
+        if (p->afmt && avformat_open_input(&p->afmt, mp4_audio_path, NULL, NULL) == 0) {
+            avformat_find_stream_info(p->afmt, NULL);
+            p->ai = av_find_best_stream(p->afmt, AVMEDIA_TYPE_AUDIO, -1, -1, NULL, 0);
+            for (unsigned i = 0; i < p->afmt->nb_streams; i++)
+                if ((int)i != p->ai) p->afmt->streams[i]->discard = AVDISCARD_ALL;
+        } else {
+            ui_log("sound file %s could not be opened", mp4_audio_path);
+            p->afmt = NULL;  /* avformat_open_input frees it on failure */
+        }
+    }
     if (p->vi >= 0 && (p->fmt->streams[p->vi]->disposition & AV_DISPOSITION_ATTACHED_PIC)) p->vi = -1;
     if (p->vi >= 0 && !(p->vdec = open_dec(p->fmt, p->vi))) p->vi = -1;
-    if (p->ai >= 0 && !(p->adec = open_dec(p->fmt, p->ai))) p->ai = -1;
+    if (p->ai >= 0 && !(p->adec = open_dec(afmt_of(p), p->ai))) p->ai = -1;
     if (p->vi < 0 && p->ai < 0) { snprintf(p->err, sizeof p->err, "No picture or sound this app can decode."); return -1; }
     for (unsigned i = 0; i < p->fmt->nb_streams; i++)
-        if ((int)i != p->vi && (int)i != p->ai) p->fmt->streams[i]->discard = AVDISCARD_ALL;
+        if ((int)i != p->vi && (p->afmt || (int)i != p->ai)) p->fmt->streams[i]->discard = AVDISCARD_ALL;
     if (p->ai >= 0 && adev) {
         AVChannelLayout out; av_channel_layout_default(&out, aspec.channels);
         if (swr_alloc_set_opts2(&p->swr, &out, AV_SAMPLE_FMT_S16, aspec.freq,
@@ -258,6 +289,8 @@ static int player_open(Player *p, const char *path) {
     p->frame = av_frame_alloc();
     p->pkt = av_packet_alloc();
     p->duration = p->fmt->duration > 0 ? p->fmt->duration / (double)AV_TIME_BASE : 0;
+    if (p->afmt && p->afmt->duration > 0 && p->afmt->duration / (double)AV_TIME_BASE > p->duration)
+        p->duration = p->afmt->duration / (double)AV_TIME_BASE;
     p->wall_start = now_s();
     p->overlay_until = now_s() + 3;
     return 0;
@@ -286,7 +319,7 @@ static void put_picture(Player *p, AVFrame *f) {
 
 static void queue_audio(Player *p, AVFrame *f) {
     if (!adev || !p->swr) return;
-    double pts = ts_sec(p->fmt->streams[p->ai], f->best_effort_timestamp);
+    double pts = ts_sec(afmt_of(p)->streams[p->ai], f->best_effort_timestamp);
     int outn = swr_get_out_samples(p->swr, f->nb_samples);
     if (outn <= 0) return;
     int16_t *buf = malloc((size_t)outn * aspec.channels * 2);
@@ -341,8 +374,41 @@ static void pull_video(Player *p) {
     }
 }
 
+/* the same with picture and sound in two files */
+static void feed_split(Player *p) {
+    double bps = adev ? (double)aspec.freq * aspec.channels * 2 : 1;
+    for (int guard = 0; guard < 64; guard++) {
+        pull_video(p);
+        int need_audio = adev && p->ai >= 0 && !p->aeof && pSDL_GetQueuedAudioSize(adev) < 0.6 * bps;
+        int need_video = p->vi >= 0 && !p->veof && !p->pic_ready && !p->vdone && p->vq_len == 0 && !p->vq_flush;
+        if (!need_audio && !need_video) break;
+        if (need_video) {
+            int r = av_read_frame(p->fmt, p->pkt);
+            if (r < 0) { p->veof = 1; p->vq_flush = 1; }
+            else {
+                if (p->pkt->stream_index == p->vi && p->vq_len < 256) { p->vq[(p->vq_head + p->vq_len) % 256] = av_packet_clone(p->pkt); p->vq_len++; }
+                av_packet_unref(p->pkt);
+            }
+        }
+        if (need_audio) {
+            int r = av_read_frame(p->afmt, p->pkt);
+            if (r < 0) {
+                p->aeof = 1;
+                avcodec_send_packet(p->adec, NULL);
+                while (avcodec_receive_frame(p->adec, p->frame) == 0) { queue_audio(p, p->frame); av_frame_unref(p->frame); }
+            } else {
+                if (p->pkt->stream_index == p->ai && avcodec_send_packet(p->adec, p->pkt) == 0)
+                    while (avcodec_receive_frame(p->adec, p->frame) == 0) { queue_audio(p, p->frame); av_frame_unref(p->frame); }
+                av_packet_unref(p->pkt);
+            }
+        }
+    }
+    p->eof = (p->vi < 0 || p->veof) && (p->ai < 0 || !adev || p->aeof);
+}
+
 /* reads and decodes until there is a picture to show and enough sound queued */
 static void feed(Player *p) {
+    if (p->afmt) { feed_split(p); return; }
     double bps = adev ? (double)aspec.freq * aspec.channels * 2 : 1;
     for (int guard = 0; guard < 64; guard++) {
         pull_video(p);
@@ -379,6 +445,8 @@ static void seek(Player *p, double delta) {
     if (p->duration > 0 && t > p->duration - 1) t = p->duration - 1;
     if (t < 0) t = 0;
     if (av_seek_frame(p->fmt, -1, (int64_t)(t * AV_TIME_BASE), AVSEEK_FLAG_BACKWARD) < 0) return;
+    if (p->afmt) av_seek_frame(p->afmt, -1, (int64_t)(t * AV_TIME_BASE), AVSEEK_FLAG_BACKWARD);
+    p->veof = p->aeof = 0;
     vq_clear(p);
     if (p->vdec) avcodec_flush_buffers(p->vdec);
     if (p->adec) avcodec_flush_buffers(p->adec);
@@ -426,7 +494,7 @@ static void play(const char *path, const char *name) {
     if (player_open(&p, path) != 0) {
         double until = now_s() + 4;
         while (now_s() < until) {
-            ui_clear(255); ui_header("MP4 Player", NULL);
+            ui_clear(255); ui_header(mp4_title, NULL);
             ui_wrap(4, 18, UI_W - 8, name, 0);
             ui_wrap(4, 44, UI_W - 8, p.err, 0);
             ui_present();
@@ -502,6 +570,7 @@ static void play(const char *path, const char *name) {
 }
 
 /* ---- list ----------------------------------------------------------------------------- */
+#ifndef MP4_EMBED
 int main(int argc, char **argv) {
     (void)argc; (void)argv;
     const char *appdir = getenv("APPDIR");
@@ -548,3 +617,4 @@ int main(int argc, char **argv) {
     ui_close();
     return 0;
 }
+#endif

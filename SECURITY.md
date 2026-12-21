@@ -6,7 +6,8 @@ Flipper Emulator is an unofficial community project. It sets up emulators and do
 
 | Version | Security fixes |
 |---|---|
-| 16.2 (development build) and newer | yes |
+| 16.3 (development build) and newer | yes |
+| 16.2 (development build) | yes |
 | 16.1 (development build) | yes |
 | 16.0 (development build) | yes |
 | 15.1 (development build) | yes |
@@ -86,7 +87,7 @@ Archives are unpacked with path checks (no "zip slip").
 
 ### macOS (since 14.0, experimental)
 
-- `FlipperEmulator-<version>.pkg` is **not signed or notarized** (that needs a paid Apple Developer account). macOS therefore blocks it at the first double-click and you allow it once under *System Settings > Privacy & Security > Open Anyway*. Check the SHA-256 against `SHA256SUMS.txt` first: `shasum -a 256 FlipperEmulator-16.2.pkg`.
+- `FlipperEmulator-<version>.pkg` is **not signed or notarized** (that needs a paid Apple Developer account). macOS therefore blocks it at the first double-click and you allow it once under *System Settings > Privacy & Security > Open Anyway*. Check the SHA-256 against `SHA256SUMS.txt` first: `shasum -a 256 FlipperEmulator-16.3.pkg`.
 - The package contains only the program files (Python code, pictures, fonts, the Linux installer for the virtual machine) and an install script, no Mac programs. The script runs as root during the installation: it downloads Python and Qt for Python with fixed checksums, puts `Flipper Emulator.app` into `/Applications`, a link on the desktop of the logged-in user, and logs every step to `/var/log/flipper-emulator-install.log`. Nothing is installed as a background service.
 - The Linux parts run in a private Ubuntu virtual machine ("flipperone") managed by Multipass, the Mac counterpart of WSL. The app talks to it only over SSH with its own key (`~/Library/Application Support/FlipperOneDemo/vm/id_ed25519`, created on the Mac) and forwards the local ports to `127.0.0.1` on the Mac. The virtual machine's network is only reachable from this Mac. Inside it the same Linux version of Flipper Emulator runs with all protections listed above.
 - To clean up after an interrupted run, the app stops its own unfinished actions and the administrator helper inside the virtual machine (as the VM's default user `ubuntu`, which has administrator rights there) and may restart the virtual machine once. Nothing on the Mac itself is touched.

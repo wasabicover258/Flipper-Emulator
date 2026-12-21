@@ -16,13 +16,15 @@ On Windows, download `FlipperEmulator 13.7.exe`, double-click it and (if you lik
 - **Flipper OS + File Manager** - starts both and opens the OS and the file/app shelf in two browser tabs. Upload files from Windows, install your own Flipper app bundles and launch them under **Apps**.
 - **Flipper Zero emulator** - runs the real Flipper Zero firmware (STM32WB55) in Renode and shows it in a window that looks and works like the qFlipper desktop app: live screen with D-pad and keys, device information and a **file manager for the emulated SD card** (upload, download, rename, delete, new folders, backup and restore). It runs at real Flipper Zero speed, so a normal click is a short press and only a held key is a long press.
 
-**New in 14.x: macOS (experimental, development build).** Download `FlipperEmulator-16.2.pkg`, double-click it and the installer puts Flipper Emulator into *Applications* with an icon on your desktop - same window, same buttons, same functions. See [macOS](#macos).
+**New in 14.x: macOS (experimental, development build).** Download `FlipperEmulator-16.3.pkg`, double-click it and the installer puts Flipper Emulator into *Applications* with an icon on your desktop - same window, same buttons, same functions. See [macOS](#macos).
 
 **New in 13.x: Linux (experimental).** The same app now also runs on Linux (tested on Kali; Debian, Ubuntu, Arch and others, x86_64 and ARM64): same window, same buttons, same functions. Download the `.AppImage` for your PC and double-click it, and from then on it opens from its desktop icon like on Windows. See [Linux](#linux).
 
 New in 10.x and 11.x: choose the **colorway** of your Flipper One (Stock, Snow, Desert, EVA-01, Moss), install the app as a **real program** with an icon, let the **Check for updates** button fetch new versions from GitHub, and use the **Community & Feedback** button to report bugs, share ideas, ask questions or show what you built.
 
 > **Stable helper, experimental emulation:** 13.7 is the current release. It brings the Linux version, finds the newest Flipper OS image by itself and reads the root file system of the image directly, so newer Flipper OS builds start again (see [Version 13.7](#version-137-current-release)). The Windows app is otherwise unchanged from 12.2: on top of the program (`.exe`), colorways and in-app updates from 10.x it adds the **Community & Feedback** button: a direct way to write to the project on GitHub. It keeps everything from 9.1 (qFlipper-style Flipper Zero window), 8.0 (redesigned app window, one-click **Uninstall Everything**), 7.11 (real-time Flipper Zero emulation) and 6.6 (app shelf, factory reset). Earlier releases remain available as `.bat` files. The real-OS mode itself remains experimental because QEMU emulates hardware the image was not built for.
+
+> **Development build 16.3:** fixes *"The drivers for Wi-Fi and sound could not be prepared ... ended with code 2"* (Hardware tab): the driver build was missing the PC-side C compiler. See [Version 16.3](#version-163-development-build-driver-build-fix).
 
 > **Development build 16.2:** the File Manager has a new **Hardware** tab: speakers, microphone, Wi-Fi, Bluetooth and the network cable of the emulated Flipper in one place - what works, why something does not, and switches to turn each one on or off. See [Hardware tab](#hardware-tab) and [Version 16.2](#version-162-development-build-hardware-tab).
 
@@ -75,6 +77,7 @@ New in 10.x and 11.x: choose the **colorway** of your Flipper One (Stock, Snow, 
 - [Security Note](#security-note)
 - [Linux](#linux)
 - [macOS](#macos)
+- [Version 16.3 (development build, driver build fix)](#version-163-development-build-driver-build-fix)
 - [Version 16.2 (development build, Hardware tab)](#version-162-development-build-hardware-tab)
 - [Version 16.1 (development build, sound and Bluetooth)](#version-161-development-build-sound-and-bluetooth)
 - [Version 16.0 (development build, Wi-Fi of the PC)](#version-160-development-build-wi-fi-of-the-pc)
@@ -919,6 +922,33 @@ Since version **14.0** Flipper Emulator also runs on the Mac (experimental). The
 **Why "Open Anyway"?** Apple only lets installers open without a warning if they are signed and notarized with a paid Apple Developer account. This community project does not have one. You can check the file yourself: `shasum -a 256 ~/Downloads/FlipperEmulator-14.5.pkg` must show the checksum from `SHA256SUMS.txt`. Everything the installer and the app download is pinned to an exact checksum, and Multipass is only installed if it carries Canonical's Apple signature (details in [SECURITY.md](SECURITY.md)).
 
 **Source:** the Mac app (Python), the install script and the build tools are in `FlipperEmulator 14.5 macOS source.zip` next to the installer; the package itself is built on Linux without Mac tools.
+
+---
+
+## Version 16.3 (development build, driver build fix)
+
+Version **16.3** fixes the error that the Hardware tab of 16.2 showed on Windows: *"The drivers for Wi-Fi and sound could not be prepared on this PC: the setup in the Linux environment ended with code 2"*. Without these drivers there was no Wi-Fi and no sound in the Flipper.
+
+- **Cause:** building a Linux driver also compiles a few small helper programs for the PC itself. That needs the normal C compiler (`gcc`) of the private Linux environment, not only the compiler for the Flipper (ARM64), and it was not installed there. The build stopped right at the start (code 2 of `make`).
+- **Fix:** the tools now include `gcc` and the C library headers (Windows: installed once in the Linux environment; Linux and the Mac's Linux environment: through the administrator helper, so Linux asks once for your password after the update). Before building, the program checks that this compiler works.
+- **Clearer errors:** every step of the driver build now reports its own reason to the Hardware tab (for example the first compiler error), instead of only an exit code.
+- Start the real Flipper OS once with 16.3: it builds the drivers (a few minutes), and the Hardware tab should then show Speakers and Wi-Fi as working.
+
+Tested: the build reproduces the old error without the PC compiler (code 2) and now reports *"The compiler gcc of this computer cannot build programs"* in that case; with the compiler both drivers are built for the current Flipper OS kernel.
+
+SHA-256 of the build files (also in `SHA256SUMS.txt`):
+
+| File | SHA-256 |
+|---|---|
+| `FlipperEmulator 16.3.exe` | `85FE09CB73BA008996C06C0E0EB7A6BE0BBE035038F29E3928D6A2978911111D` |
+| `FlipperEmulator 16.3.bat` | `17616393321FBF4F92205B03EC0FB06C79C20CD7CF3141CC42D9640F8F9C7CED` |
+| `FlipperEmulator 16.3.sh` | `6AAF4A74853A41AA70874039EAEA8AA85E18222A65AA648AB33008F60D39BF05` |
+| `FlipperEmulator-16.3-x86_64.AppImage` | `96584A7623D872C7BDC18715817C399ED125E480BD2BFB02DA50991FF515FC22` |
+| `FlipperEmulator-16.3-aarch64.AppImage` | `6B07B863C670E454485DC4B9E6BA586B940323D516AF03EA90EB803228FD58F0` |
+| `FlipperEmulator-16.3.pkg` | `A08FB7729B1CD1EE3147972C6FD246BB5C5A85DC86C7F2E3FE6D032FC9313EDF` |
+| `FlipperEmulator 16.3 macOS source.zip` | `B557244203366BBA37D75CB93A2AE1919C5129BB1AF92F8A4BFD170E25F7CBBD` |
+
+The files are in `DevBuilds/FlipperEmulator 16.3`.
 
 ---
 

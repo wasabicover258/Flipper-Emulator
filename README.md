@@ -13,7 +13,7 @@ On Windows, download `FlipperEmulator 17.2.exe` (folder `Public Releases/Flipper
 
 - **FlipCTL preview** - the fast, stable test UI from the Flipper One image. Hardware features are simulated.
 - **Real Flipper OS** - the actual Flipper OS kernel and initramfs, booted in QEMU (aarch64) on your PC. Experimental.
-- **Flipper OS + File Manager** - starts both and opens the OS and the file/app shelf in two browser tabs. Upload files from Windows, install your own Flipper app bundles and launch them under **Apps**.
+- **Flipper OS window** (since 18.0) - the real Flipper OS opens in its own window: the Flipper One with its live screen, clickable keys and a working **touchpad** on the left, **Files**, **Apps** and **Hardware** on the right. Upload files from Windows, install your own Flipper app bundles and launch them under **Apps**.
 - **Flipper Zero emulator** - runs the real Flipper Zero firmware (STM32WB55) in Renode and shows it in a window that looks and works like the qFlipper desktop app: live screen with D-pad and keys, device information and a **file manager for the emulated SD card** (upload, download, rename, delete, new folders, backup and restore). It runs at real Flipper Zero speed, so a normal click is a short press and only a held key is a long press.
 
 **New in 14.x: macOS (experimental).** Download `FlipperEmulator-17.2.pkg`, double-click it and the installer puts Flipper Emulator into *Applications* with an icon on your desktop - same window, same buttons, same functions. See [macOS](#macos).
@@ -23,6 +23,8 @@ On Windows, download `FlipperEmulator 17.2.exe` (folder `Public Releases/Flipper
 New in 10.x and 11.x: choose the **colorway** of your Flipper One (Stock, Snow, Desert, EVA-01, Moss), install the app as a **real program** with an icon, let the **Check for updates** button fetch new versions from GitHub, and use the **Community & Feedback** button to report bugs, share ideas, ask questions or show what you built.
 
 > **Current release: 17.2.** All files are in `Public Releases/FlipperEmulator 17.2` (Windows `.exe`/`.bat`, Linux `.AppImage`/`.sh`, macOS `.pkg`, with `SHA256SUMS.txt`). Since 13.7 it brings the macOS version, the real Flipper OS with **sound**, **Wi-Fi** and (on Windows) **Bluetooth** of your PC, the **Hardware** and **Terminal** tabs, ready-made emulator drivers, the new apps (**YouTube**, **Bluetooth**, **MP4 Player**) and a Bluetooth hand-over that always gives the adapter back to Windows cleanly. Details in the version sections below, starting with [Version 17.2](#version-172-current-release-bluetooth-handed-back-cleanly). The real-OS mode itself remains experimental because QEMU emulates hardware the image was not built for.
+
+> **Development build 18.0:** the real Flipper OS is now **one window** instead of two browser tabs: the Flipper on the left (live screen, every key clickable, keyboard shortcuts) and Files, Apps and Hardware on the right, in a cleaner dark-and-orange look. The **touchpad works**: swipe to move like the D-pad, tap for OK, or switch it to *Native* and Flipper OS gets a real touchpad input device (on-screen keyboard, apps that read the touchpad). See [Version 18.0](#version-180-development-build-one-window-working-touchpad).
 
 > **Release 17.2:** Bluetooth works again with the PC's own adapter (like 16.7 to 17.0, a USB stick is preferred if one is plugged in), but every way back to Windows - *Give back to Windows*, *Stop All*, Start menu, uninstall - first turns Bluetooth off in the Flipper so it lets go of the adapter properly, then checks that Windows can start it. A wrong click can no longer leave Windows without Bluetooth. See [Version 17.2](#version-172-current-release-bluetooth-handed-back-cleanly).
 
@@ -83,6 +85,7 @@ New in 10.x and 11.x: choose the **colorway** of your Flipper One (Stock, Snow, 
 - [Security Note](#security-note)
 - [Linux](#linux)
 - [macOS](#macos)
+- [Version 18.0 (development build, one window, working touchpad)](#version-180-development-build-one-window-working-touchpad)
 - [Version 17.2 (current release, Bluetooth handed back cleanly)](#version-172-current-release-bluetooth-handed-back-cleanly)
 - [Version 17.1 (development build, Windows keeps its own Bluetooth)](#version-171-development-build-windows-keeps-its-own-bluetooth)
 - [Version 17.0 (development build, YouTube app, new Bluetooth app, no empty window)](#version-170-development-build-youtube-app-new-bluetooth-app-no-empty-window)
@@ -156,7 +159,7 @@ The File Manager looks like the qFlipper desktop app (black window, amber frame,
 
 - **Files:** the real **file explorer of Flipper OS**, laid out exactly like the file view of qFlipper: back and forward buttons, a path bar, a reload button, a **Hidden files** switch and a grid of folders and files with the qFlipper icons. It shows the whole file system of the Flipper One (start in `/home/user/Files`, where apps save their files, for example the recordings of the Mic test app); the buttons *Files*, *Home*, *Apps* and *System* jump to the important places. **Double-click** opens a folder; the path bar can be clicked at every level. A **right-click** gives *Play* or *View* (recordings can be listened to directly in the page, pictures and text files are shown), *Download*, *Rename*, *Delete* and, for `.AppImage` files, *Install*, *Reinstall* and *Remove from Apps*. New folders and renames are typed directly into the grid like in qFlipper. Files can be uploaded with the upload button or by dropping them on the page. The keyboard works too: arrow keys, **Enter** (open), **Backspace** (back), **Delete**, **F2** (rename), **Ctrl+N** (new folder), **Ctrl+G** (reload), **Ctrl+A** (select all) and **Esc** (clear the selection). **Select several items (since 12.2):** press the left mouse button on an empty spot and drag a box over the items you want, like in the Windows explorer; the box scrolls the list along when you pull it to the top or bottom edge. **Ctrl+click** adds or removes single items, **Shift+click** selects a range, and holding **Ctrl** or **Shift** while drawing a box adds to the current selection. A **right-click on the selection** opens a menu that acts on all selected items at once: *Download* (several files), *Install* or *Remove from Apps* (several `.AppImage` files) and *Delete* (after one confirmation); the status line shows how many items are selected. **Safety:** everything can be viewed, but changes (upload, new folder, rename, delete) are only possible inside the home folder `/home/user`; other places, such as the system folders, are marked **read-only**. Live system files (`/proc`, `/sys`, `/dev`) cannot be opened.
 - **Apps:** the **app store** lists every `.AppImage` from the folders `AppCatalogue` and `AppCatalogue/OSINT` of the GitHub repository (by default `wasabicover258/Flipper-Emulator`, another repository can be tried with `?repo=owner/name` behind the page address). Click **Install** and the app is downloaded by your PC, checked (it must be a type-2 AppImage built for ARM64) and installed into Flipper OS; it then shows up under **Apps**. Installed apps are listed on the right with a **Remove** button, a changed file on GitHub shows **Update**, and apps built for a PC (x86-64) are marked **PC only** and cannot be installed. **Import app (since 12.2):** an `.AppImage` that is not in the store, for example one you received from a friend or built yourself, can be installed straight from your PC: click **Import AppImage…** in the box above the installed apps and choose the file (several at once are possible), or simply **drop the file onto the Apps tab**. The page checks the file (it must be a type-2 AppImage built for ARM64), tells you in plain words if something is wrong (for example that it is built for a PC, or that the download is damaged), asks before it replaces an app of the same name, shows the progress and installs it into Flipper OS; it then shows up under **Apps**. You can still put an `.AppImage` into `/home/user/Apps` by hand, the import just saves that step. The store list is a scrollable window of its own with a search field and the filters *All*, *Apps*, *OSINT* and *Not installed*; it loads 60 rows at a time, so hundreds of apps stay fast. If GitHub does not answer, the store first tries a mirror (jsDelivr) and otherwise shows the list saved last time, together with a message that says whether it is a temporary GitHub problem, your internet connection or a missing folder.
-- **Microphone:** switch on **Turn on microphone** and allow the browser to use your PC microphone. The File Manager page converts the sound to 16 kHz, 16 bit, mono and hands it to a small virtual-microphone service inside Flipper OS (`http://127.0.0.1:8898/api/mic/pull?after=<position>`, status at `/api/mic/status`). Apps in Flipper OS read the sound from there; the service only answers to local addresses. **Keep the File Manager tab open** while an app uses the microphone. If the browser delivers only silence for a few seconds, the page says so and suggests choosing another microphone. The virtual machine has no sound card, so built-in programs that look for a sound card (for example the *Voice recorder*) still report that no input device was found; only apps that use the virtual microphone hear your voice.
+- **Microphone:** switch on **Turn on microphone** and allow the browser to use your PC microphone. The File Manager page converts the sound to 16 kHz, 16 bit, mono and hands it to a small virtual-microphone service inside Flipper OS (`http://127.0.0.1:8898/api/mic/pull?after=<position>`, status at `/api/mic/status`). Apps in Flipper OS read the sound from there; the service only answers to local addresses. **Keep the Flipper window (File Manager) open** while an app uses the microphone. If the browser delivers only silence for a few seconds, the page says so and suggests choosing another microphone. The virtual machine has no sound card, so built-in programs that look for a sound card (for example the *Voice recorder*) still report that no input device was found; only apps that use the virtual microphone hear your voice.
 - **Mic test app:** `Mic-Test-1.0-aarch64.AppImage` in the `AppCatalogue` folder shows the level of the PC microphone and records while you hold the **A** key (a short tap on **A** or the key **B** starts and stops a recording). Recordings are saved as `mic-test-<date>.wav` in your Files and can be played in the **Files** tab. The source and a GitHub workflow that builds the app are in `AppCatalogue-Quellen/mic-test`.
 - **MP4 Player app (since 16.5):** `MP4-Player-1.2-aarch64.AppImage` plays videos (MP4, MKV, WebM, MOV, AVI, MP3 ...) from your Files with sound on the PC speakers. It comes with a 12-second sample video that plays a tone on the left speaker, then the right, then both. Up/Down choose, Ok plays; while playing Ok pauses, Left/Right jump 10 s, Up/Down change the volume, Back returns to the list. Nothing to install on the Flipper: the decoder (a small LGPL build of FFmpeg) is inside the app. Before it plays, it checks which sound output really plays (PipeWire, PulseAudio, ALSA, or ALSA straight on the emulator's sound card) and shows it in the list; if the sound stops being taken, the video goes on without it instead of freezing. (1.2 only adds what the YouTube app needs: picture and sound from two files.) Source: `AppCatalogue-Quellen/mp4-player`.
 - **Bluetooth app (since 16.5):** `Bluetooth-1.1-aarch64.AppImage` scans for Bluetooth devices and pairs, connects, disconnects and forgets them, using the PC's Bluetooth adapter that the emulator hands over (Hardware tab > Bluetooth > Set up, Windows). Since 1.1 the devices are **tiles with a picture of what they are** - keyboard, mouse, headphones, speaker, TV or screen, phone, computer, game controller, watch, printer, camera (from the device class Bluetooth reports, otherwise from the name) - with the name, *Connected* / *Paired* / *New* and the signal strength; the first tile searches for devices. Ok on a device opens it with a big picture and the actions (Pair and connect, Connect, Disconnect, Forget device). No addresses on the screen any more. Headphones and speakers then play the Flipper's sound. Source: `AppCatalogue-Quellen/bluetooth`.
@@ -205,7 +208,7 @@ Starting the program opens one window with two pages. The slider at the top left
 
 | Area | What it does |
 |---|---|
-| **Start** | *Real Flipper OS* (with a checkbox to open the File Manager together with it), *FlipCTL Preview* and *Power Meter Demo*. |
+| **Start** | *Real Flipper OS* (opens the Flipper window with Files, Apps and Hardware; until 17.2 there was a checkbox for the File Manager), *FlipCTL Preview* and *Power Meter Demo*. |
 | **Appearance** | Choose the colorway of the Flipper One (see [Colorways](#colorways)). |
 | **Manage** | *Stop All*, *Terminal* (command line inside the running real Flipper OS, see [Terminal](#terminal)), *Server Log* and *PC Backup*. |
 | **Maintenance** | Factory reset of the real OS, Reinstall, and **Uninstall Everything**. |
@@ -298,7 +301,7 @@ The console menu looks like this:
 ```
 [1] FlipCTL preview  (fast, stable)
 [2] Real Flipper OS  (experimental, QEMU emulation)
-[3] Flipper OS + File Manager  (opens both in two browser tabs)
+[3] Flipper OS in its own window  (screen, files, apps, hardware)
 [4] Stop everything
 [5] Uninstall everything
 [6] Reinstall
@@ -311,8 +314,8 @@ The console menu looks like this:
 | Option | What it does |
 |---|---|
 | **1** | Starts the FlipCTL preview server and opens the UI in your browser. |
-| **2** | Boots the real Flipper OS in QEMU and opens it in your browser. If the OS is already running, it is reused and not restarted. |
-| **3** | Starts the Flipper OS if needed, starts the File Manager, and opens both in two browser tabs. If the OS is already running, only the File Manager tab is added. |
+| **2** | Boots the real Flipper OS in QEMU and opens its window. If the OS is already running, it is reused and not restarted. |
+| **3** | Starts the Flipper OS if needed and opens it in its own window (the Flipper next to Files, Apps and Hardware). If the OS is already running, only the window is opened (or brought to the front). |
 | **4** | Stops the preview server, the hidden device browser and QEMU. The menu stays open, so you can start something else afterwards. |
 | **5** | Copies the latest File Manager files to the PC backup, then removes the private Linux environment, all downloaded files, portable QEMU, settings and shortcuts. The PC backup is kept. |
 | **6** | Performs a full uninstall and a fresh automatic reinstall. It restores the real Flipper OS if you used it before; otherwise the FlipCTL preview. File Manager files are restored automatically. |
@@ -333,7 +336,7 @@ On the first successful setup, these shortcuts are created under **Flipper One D
 - **Flipper One Demo** - opens the app window.
 - **Start FlipCTL Preview** - starts option 1 directly.
 - **Start Real Flipper OS** - starts option 2 directly.
-- **Open File Manager** - opens option 3 directly: starts the Flipper OS if needed and opens the OS and the File Manager in two browser tabs.
+- **Open File Manager** - opens option 3 directly: starts the Flipper OS if needed and opens the Flipper window.
 - **Open PC File Backup** - opens `%LOCALAPPDATA%\FlipperOneDemoFiles` in Explorer.
 - **Flipper OS Terminal** - opens a command line inside the running real Flipper OS (see [Terminal](#terminal)).
 - **Flipper Bluetooth (use the PC adapter)** - lets the Flipper use the PC's Bluetooth adapter (see [Sound and Bluetooth](#sound-and-bluetooth)).
@@ -349,7 +352,7 @@ The program (and the `.bat`) accepts these command-line arguments:
 | `start` | Start the FlipCTL preview and open the browser. |
 | `stop` | Stop the preview, the hidden browser and QEMU. |
 | `real` or `realos` | Start the real Flipper OS. |
-| `files` | Start the real OS if needed, start the File Manager, and open both in two browser tabs. |
+| `files` | Start the real OS if needed and open the Flipper window (screen, files, apps, hardware). |
 | `backup` | Open the PC file backup folder in Explorer. |
 | `terminal` | Open a command line inside the running real Flipper OS (see [Terminal](#terminal)). |
 | `bluetooth` / `bluetooth off` | Windows: let the Flipper use the PC's Bluetooth adapter / give it back to Windows (see [Sound and Bluetooth](#sound-and-bluetooth)). |
@@ -394,11 +397,23 @@ The File Manager is a small file shelf for `/home/user/Files` inside the real Fl
 
 ### Opening it
 
-- Choose **[3] Flipper OS + File Manager** in the menu.
+- Click **Real Flipper OS** in the app window, or choose **[3]** in the menu.
 - Or use the **Open File Manager** Start menu shortcut.
 - Or run `FlipperEmulator.exe files`.
 
-Option 3 starts whatever is missing and opens the OS and the File Manager in two browser tabs. If the real OS is already running, it is reused and only the File Manager tab is added; QEMU is not restarted. The File Manager and the real OS share the same machine, so both are available at the same time.
+Since 18.0 the File Manager is part of the **Flipper window**: the Flipper One on the left, **Files**, **Apps** and **Hardware** on the right (until 17.2 the OS and the File Manager were two browser tabs). If the real OS is already running, it is reused and only the window is opened; QEMU is not restarted.
+
+### The Flipper window (18.0)
+
+| Part | What it does |
+|---|---|
+| **The Flipper** | Live screen of the real Flipper OS, in your colorway. Every key is a click area: D-pad, OK, Back, App switcher, the five keys under the screen (Esc, View, Power, Edit, Run) and PTT. Hovering shows the name and the keyboard key; **Controls** in the top bar shows all of them. A key stays pressed as long as the mouse button is held (Power: 1 s = power menu). |
+| **Touchpad** | *Navigate* (default): swipe = D-pad, tap = OK, mouse wheel = scroll, on every screen. *Native*: Flipper OS gets a real touchpad input device (`Flipper One Touchpad`, the same ranges as the Flipper One's own driver), used by flipctl's on-screen keyboard and by apps that read the touchpad; OK still confirms. Switch below the Flipper. |
+| **Keyboard** | Arrows = D-pad, Enter = OK, Esc/Backspace = Back, Tab = App switcher, Z X C V B = the keys under the screen, A = push to talk, F9 = screenshot. It controls the Flipper while the Flipper has the focus (click it); typing in the side panel stays in the side panel. **Keys** shows the list. |
+| **Top bar** | Whether Flipper OS is running, **Screenshot** (PNG, 4×), **Controls**, **Keys**, **Panel** (hide or show the side panel; drag its edge to resize it). |
+| **Side panel** | **Files**, **Apps** and **Hardware** as before; an AppImage dropped onto the Flipper is installed. At the bottom: links to flipctl's App Manager and its own page. |
+
+On Windows the window is an app window of Microsoft Edge (or Chrome) with its own profile in `%LOCALAPPDATA%\FlipperOneDemo\app-window`: its own taskbar button, no tabs or address bar, separate from your normal browsing. On Linux and macOS Chromium, Chrome, Edge or Brave are used the same way if one is installed, otherwise the default browser. If Flipper OS is stopped, the window says so and reconnects by itself when it runs again.
 
 ### What you can do
 
@@ -409,7 +424,7 @@ Option 3 starts whatever is missing and opens the OS and the File Manager in two
 - **Select several items** by dragging a box with the left mouse button (or with Ctrl/Shift+click) and use the right-click menu to download, install or delete them together.
 - **Install app bundles** from the folder into Flipper OS and launch them under **Apps** (see [Unofficial App Shelf](#unofficial-app-shelf)).
 - **Import an `.AppImage` from your PC** with one click in the **Apps** tab, or by dropping it there.
-- Open the **App Manager** from the link in the page header.
+- Open flipctl's **App Manager** from the link at the bottom of the side panel.
 
 Your own files are stored in `/home/user/Files` inside the Flipper OS. Apps can open them there. Since 12.1 the explorer can show the whole file system, but it can only change things inside `/home/user`: the paths are checked on the guest side, so `..` tricks and links that point out of the home folder do not help.
 
@@ -781,7 +796,7 @@ The final error window uses a warning icon for causes outside the program or on 
 | **"Import failed"** | Make sure virtualization is enabled in your BIOS/UEFI and that WSL 2 is available. |
 | **"Loop devices are not available"** | Run `wsl --update` in PowerShell and try again. |
 | **The App store says "GitHub has a temporary problem" or "limiting this PC"** | GitHub itself is busy or allows only a few anonymous requests per hour. Nothing is wrong with your installation. Press **Reload** later; the list saved last time stays visible meanwhile. |
-| **The microphone does not switch on** | Allow the microphone in the address bar of the File Manager tab (lock icon), close other programs that use it, and open the File Manager through the normal link (`http://127.0.0.1:8898`). The panel names the exact cause. |
+| **The microphone does not switch on** | Allow the microphone for the Flipper window (Edge asks the first time; in a browser tab: lock icon in the address bar), close other programs that use it, and open the File Manager through the normal link (`http://127.0.0.1:8898`). The panel names the exact cause. |
 | **Download fails** | The helper tries up to six times with growing pauses ("Trying again in ... seconds" in the activity log) and then explains the cause, see the table above. A server error such as 502 or 504 is temporary and not your PC; wait a few minutes and start the action again, everything already downloaded is kept. A "file not found" (404) is not temporary: report it. |
 | **Blank preview page or server not responding** | Choose **[7] Show server log**, or try **[6] Reinstall**. |
 | **The Flipper Zero window does not open** | The first start downloads Python and PySide6 (about 100 MB), so an internet connection is needed once. If a Windows prompt for the Visual C++ runtime appears, allow it. If the window still closes at once, look at `%LOCALAPPDATA%\FlipperOneDemo\zero-ui\data\crash.log`. In the meantime the simple display window is used. |
@@ -941,6 +956,37 @@ Since version **14.0** Flipper Emulator also runs on the Mac (experimental). The
 **Why "Open Anyway"?** Apple only lets installers open without a warning if they are signed and notarized with a paid Apple Developer account. This community project does not have one. You can check the file yourself: `shasum -a 256 ~/Downloads/FlipperEmulator-14.5.pkg` must show the checksum from `SHA256SUMS.txt`. Everything the installer and the app download is pinned to an exact checksum, and Multipass is only installed if it carries Canonical's Apple signature (details in [SECURITY.md](SECURITY.md)).
 
 **Source:** the Mac app (Python), the install script and the build tools are in `FlipperEmulator 14.5 macOS source.zip` next to the installer; the package itself is built on Linux without Mac tools.
+
+---
+
+## Version 18.0 (development build, one window, working touchpad)
+
+Until 17.2 the real Flipper OS opened as two browser tabs: flipctl's remote page with the device, and the File Manager. 18.0 turns this into one program window and makes the touchpad of the Flipper One work:
+
+- **One window instead of two tabs:** *Real Flipper OS* opens the **Flipper window**: an app window of Edge on Windows (own taskbar button, no tabs or address bar, own profile), Chromium/Chrome/Edge/Brave on Linux and macOS. The Flipper One with its live screen is on the left, **Files**, **Apps** and **Hardware** on the right. The panel can be resized by dragging its edge or hidden with **Panel**. The checkbox *Open File Manager too* is gone: it is always one window. If the window is already open, it is brought to the front instead of opening a second one.
+- **Every control of the Flipper:** the 13 keys are click areas on the picture (D-pad, OK, Back, App switcher, Esc/View/Power/Edit/Run under the screen, PTT). Hovering shows the name and the keyboard key, **Controls** shows all of them. Keys stay pressed while the mouse button is held, so long presses work (Power 1 s).
+- **The touchpad works.** *Navigate* (default): swipe = D-pad, tap = OK, mouse wheel = scroll, on every screen of Flipper OS - the way the Flipper One documentation describes the touchpad (it duplicates the D-pad). *Native*: the emulated Flipper OS gets a real touchpad input device: a small service creates `Flipper One Touchpad` with the same ranges as the Flipper One's kernel driver (X 0-1024, Y 0-800, pressure, touch), before flipctl starts. flipctl's on-screen keyboard and apps that read the touchpad then get real touchpad strokes, as on the device.
+- **Keyboard:** arrows, Enter = OK, Esc/Backspace = Back, Tab = App switcher, Z X C V B = the keys under the screen, A = push to talk (the same keys as flipctl's own page), F9 = screenshot. While the Flipper has the focus the keyboard belongs to it; search boxes, renaming and the file list in the side panel keep their keys.
+- **Feels like one program:** status in the top bar (running, starting, not running), the window reconnects by itself and reloads itself when Flipper OS was started again, **Screenshot** saves the screen as a PNG (1024×576), an AppImage dropped onto the Flipper is installed, new cleaner look (dark with orange) for the whole window including Files, Apps and Hardware.
+- flipctl's own page and its App Manager are still available (links at the bottom of the side panel).
+
+How it works: the page comes from the File Manager service inside Flipper OS, which now also passes flipctl's screen stream and key input through (`/api/flip/stream`, `/api/flip/input`), so the whole window is one page from one address. Only the 13 keys of the Flipper and touchpad positions are accepted, and only with the secret of the page (like every change in the File Manager since 13.8). The touchpad service (`flipper-demo-touchpad.service`) runs as root inside the emulated Flipper OS, uses only the Python standard library and `/dev/uinput`, and accepts nothing but touchpad positions from a socket that only the File Manager's user can use. It is added to the image at the first start of 18.0 together with the Hardware helper. The Linux administrator helper is version 13 for this, so Linux asks for the password once after the update.
+
+Tested: the new window against a real flipctl (built from the flipctl source, headless, same remote protocol) through the new File Manager service, in Chrome: live screen, clicks on the keys, keyboard, swipes, tap and mouse wheel moving the selection in flipctl's menu, Controls, Keys, Screenshot, hiding and resizing the panel, a narrow window, *not running* and the automatic reload after a restart of the service. The native touchpad from the page through the service into the touchpad service, with a stand-in for `/dev/uinput` (the device setup and the event sequence were checked against the kernel headers). The changes to the image in a stand-in root (add and remove), the PowerShell part for syntax and the window opening with a stand-in browser, the Linux build. **Not tested yet:** the real Flipper OS in QEMU with 18.0 (the touchpad device inside the real image, flipctl's on-screen keyboard with it), the Edge app window on Windows, macOS.
+
+SHA-256 of the build files (also in `SHA256SUMS.txt`):
+
+| File | SHA-256 |
+|---|---|
+| `FlipperEmulator 18.0.exe` | `63071127A0E30C2541AB6242507632411222CC76B269C3C5C95043EDF2E568F5` |
+| `FlipperEmulator 18.0.bat` | `A2619E2BD73AEEAA712D417DB9439219FF766FF4282D13CD06C2054DB3B9B9D2` |
+| `FlipperEmulator 18.0.sh` | `0DD4E9D40B402D99AFBB0CD2CE6C53AF974E0E67AA6B514C8F85F5D4CCBF75F0` |
+| `FlipperEmulator-18.0-x86_64.AppImage` | `3A8E6E0331491612D596BD0546ED8765880AE8AA36E922D5DD1A35D7625360F9` |
+| `FlipperEmulator-18.0-aarch64.AppImage` | `2F378DBAA6E38018C465CA75712B0E1CA2F23F56366F07FD54B3E9D7667382EF` |
+| `FlipperEmulator-18.0.pkg` | `B51C54A0FDE7014F26176D5EC531B90F0D6895057038D9A404374D871107878B` |
+| `FlipperEmulator 18.0 macOS source.zip` | `C937DBEBD0A5D164165A3AE19577DE425BB4E49DBBB3288248489C14F9C0691F` |
+
+The files are in `DevBuilds/FlipperEmulator 18.0`.
 
 ---
 

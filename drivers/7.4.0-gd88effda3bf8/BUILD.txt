@@ -1,3 +1,4 @@
 Flipper OS build 2533 (https://dl-linux-images.flipp.dev/full-img/2533/debian-512-sige5-2533.img.zst)
 kernel 7.4.0-gd88effda3bf8
 built 2026-12-25T11:17:06Z with tools/emulator-drivers/build.sh (configuration from the image, kernel source commit d88effda3bf8f190b678b428424c0a60ec419167, gcc 14.2)
+flipper_emu.ko and veth.ko added 2026-12-25 with tools/emulator-drivers/build.sh of Flipper Emulator 18.3 (same kernel source commit and configuration; mac80211_hwsim.ko and virtio_snd.ko above are unchanged)

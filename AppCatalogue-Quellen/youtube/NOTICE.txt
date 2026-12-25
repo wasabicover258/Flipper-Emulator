@@ -3,9 +3,12 @@ YouTube app for the Flipper One (Flipper Emulator)
 The app itself (youtube.c, yt-helper.py) is MIT licensed.
 
 It includes, unchanged:
-- yt-dlp 2026.12.12 (https://github.com/yt-dlp/yt-dlp), The Unlicense (public domain).
-  Some files of yt-dlp carry their own licenses; see yt_dlp-2026.12.12.dist-info/licenses
-  in usr/lib/youtube/python.
+- yt-dlp 2026.12.22.232701 (nightly build, https://github.com/yt-dlp/yt-dlp), The Unlicense
+  (public domain). Some files of yt-dlp carry their own licenses; see
+  yt_dlp-2026.12.22.232701.dev0.dist-info/licenses in usr/lib/youtube/python.
+  Since 1.1 the app keeps yt-dlp up to date by itself: once a day it looks for a newer
+  nightly build of yt-dlp (github.com/yt-dlp/yt-dlp-nightly-builds), downloads it only if
+  it matches the SHA2-256SUMS of that build and keeps it in ~/.cache/flipper-youtube.
 - yt-dlp-ejs 0.9.0 (https://github.com/yt-dlp/ejs), Unlicense AND MIT AND ISC;
   see yt_dlp_ejs-0.9.0.dist-info/licenses in usr/lib/youtube/python.
 - QuickJS-ng 0.18.0 (https://github.com/quickjs-ng/quickjs), MIT License,

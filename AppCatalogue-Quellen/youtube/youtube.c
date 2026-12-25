@@ -18,7 +18,7 @@
 #include <poll.h>
 
 #undef VERSION
-#define VERSION "1.0"
+#define VERSION "1.1"
 #define MAXI 16
 #define MAXR 12
 #define TW 76

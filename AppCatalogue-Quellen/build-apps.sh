@@ -12,7 +12,7 @@
 #
 # The YouTube app also needs (set as environment variables):
 #   YT_PYLIB  a folder with the Python packages yt_dlp and yt_dlp_ejs, unpacked from
-#             pip download --no-deps yt-dlp==2026.12.12 yt-dlp-ejs==0.9.0
+#             pip download --no-deps --pre yt-dlp==2026.12.22.232701.dev0 yt-dlp-ejs==0.9.0
 #   YT_QJS    QuickJS-ng v0.18.0 for aarch64 (github.com/quickjs-ng/quickjs), built static:
 #             cmake -DCMAKE_C_COMPILER=aarch64-linux-gnu-gcc -DCMAKE_SYSTEM_NAME=Linux
 #                   -DCMAKE_SYSTEM_PROCESSOR=aarch64 -DBUILD_SHARED_LIBS=OFF
@@ -106,5 +106,5 @@ name = "YouTube"
 icon = "youtube.png"
 wayland = "./AppRun"
 EOF
-pack youtube "YouTube" 1.0 "Watch YouTube videos on the Flipper One"
+pack youtube "YouTube" 1.1 "Watch YouTube videos on the Flipper One"
 fi

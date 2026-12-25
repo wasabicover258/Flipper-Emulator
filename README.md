@@ -24,6 +24,8 @@ New in 10.x and 11.x: choose the **colorway** of your Flipper One (Stock, Snow, 
 
 > **Current release: 17.2.** All files are in `Public Releases/FlipperEmulator 17.2` (Windows `.exe`/`.bat`, Linux `.AppImage`/`.sh`, macOS `.pkg`, with `SHA256SUMS.txt`). Since 13.7 it brings the macOS version, the real Flipper OS with **sound**, **Wi-Fi** and (on Windows) **Bluetooth** of your PC, the **Hardware** and **Terminal** tabs, ready-made emulator drivers, the new apps (**YouTube**, **Bluetooth**, **MP4 Player**) and a Bluetooth hand-over that always gives the adapter back to Windows cleanly. Details in the version sections below, starting with [Version 17.2](#version-172-current-release-bluetooth-handed-back-cleanly). The real-OS mode itself remains experimental because QEMU emulates hardware the image was not built for.
 
+> **Development build 18.4:** the LEDs, the power meter and the cables now sit exactly right on **every colorway** (Snow, Desert, EVA-01 and Moss are another picture than the stock one), there are **no test Wi-Fi networks unless you add them** in the Hardware tab (with three examples on one click), the **laptop on ETH1 always gets its address**, and the **Apps** tab offers **Update** when an older version of an app is installed (for example YouTube 1.0 -> 1.1). See [Version 18.4](#version-184-development-build-colorways-test-networks-only-on-request).
+
 > **Development build 18.3:** the **Hardware** tab now sets up the Flipper's hardware like a real desk: a **battery** that Flipper OS shows (level, charging, power flow; set the level, let time run faster, plug a charger, a power bank, a laptop or a phone into **USB-C1**), **cables** drawn on the Flipper (network on ETH0, a **laptop on ETH1** with its own command line), the **power meter** and the **LEDs** on the device as on the real one, and **Wi-Fi networks around the Flipper** (three test networks, your own up to four, and a phone that rejoins so a capture always has a handshake). Click the ports on the Flipper picture to plug in and out. Also the **YouTube** app 1.1, which updates its YouTube part by itself when videos stop playing. See [Version 18.3](#version-183-development-build-battery-cables-and-networks).
 
 > **Development build 18.2:** **Wi-Fi and the speakers work at the first start** of the real Flipper OS, with nothing to build: the ready-made drivers are now downloaded by Windows itself (a blocked network inside the Linux environment no longer stops them), there are drivers for the new Flipper OS build 2533, and a new install picks the newest Flipper OS build that has ready-made drivers. If something still fails, the Hardware tab says exactly why. See [Version 18.2](#version-182-development-build-wi-fi-and-sound-at-the-first-start).
@@ -91,6 +93,7 @@ New in 10.x and 11.x: choose the **colorway** of your Flipper One (Stock, Snow, 
 - [Security Note](#security-note)
 - [Linux](#linux)
 - [macOS](#macos)
+- [Version 18.4 (development build, colorways, test networks only on request)](#version-184-development-build-colorways-test-networks-only-on-request)
 - [Version 18.3 (development build, battery, cables and networks)](#version-183-development-build-battery-cables-and-networks)
 - [Version 18.2 (development build, Wi-Fi and sound at the first start)](#version-182-development-build-wi-fi-and-sound-at-the-first-start)
 - [Version 18.1 (development build, official app catalogue, qFlipper look)](#version-181-development-build-official-app-catalogue-qflipper-look)
@@ -642,7 +645,7 @@ Since 16.2 the File Manager (`http://127.0.0.1:8898`, opened with the real Flipp
 | **Network cable** | The emulated Ethernet (`ETH0`, `10.0.2.15` in *Settings > Network > Ethernet*). This is the connection the emulator always had - it is not the Wi-Fi. | Off = no internet (the Flipper's screen and the File Manager keep working) |
 | **Battery & power** (18.3) | The pack of the Flipper One (24 Wh) as Flipper OS sees it: level, charging or not, power flow, time until full or empty, and the power meter on the side of the device. The power use follows what the Flipper does (CPU, Wi-Fi, cables, GPIO). | Battery level, time (stays put, real, 10x, 60x), what is in **USB-C1** (nothing, 5 V charger, USB-PD charger, power bank, laptop, phone that the Flipper charges), 5 V for a GPIO module |
 | **Cables** (18.3) | ETH0 (network of the PC), ETH1 with a **laptop** (it gets an address from the Flipper, which shares its connection) and USB-C1, drawn on the Flipper picture. *Run* executes a command on the laptop (root inside the simulated laptop, at most 25 s); buttons for address, ping, name lookup and route. | Plug in / unplug - also by clicking the port on the Flipper picture |
-| **Wi-Fi around the Flipper** (18.3) | Test networks next to the network of the PC in *Settings > Wi-Fi*: *Flipper Lab* (WPA2, password `flipperone`, strong), *Coffee Shop Free WiFi* (open), *HomeNet* (WPA2, weak password `correct horse battery`, far away). A phone joins the first network with a password every 40 seconds, so a capture always contains a handshake. They reach the internet through the PC. | Networks on/off, add, edit (name, password, signal, 2.4 or 5 GHz) and remove (at most 4), phone on/off |
+| **Test Wi-Fi networks** (18.3, since 18.4 only if added) | Simulated access points inside the emulator, like networks near a real Flipper, next to the real network of the PC in *Settings > Wi-Fi*. None by default; one click adds an example: *Flipper Lab* (WPA2, password `flipperone`, strong), *Coffee Shop Free WiFi* (open), *HomeNet* (WPA2, weak password `correct horse battery`, far away). A phone can join the first network with a password every 40 seconds, so a capture always contains a handshake. They reach the internet through the PC. | Add, edit (name, password, signal, 2.4 or 5 GHz) and remove (at most 4), on/off, phone on/off |
 
 - The switches are remembered inside the Flipper OS and also apply after a restart.
 - When something does not work, the tab says why - for example *"The drivers for Wi-Fi and sound could not be prepared on this PC: ..."*, *"QEMU on this PC has no virtio sound card"* or *"the audio server is not running"*. Please send a screenshot of this tab when you report a hardware problem.
@@ -970,6 +973,34 @@ Since version **14.0** Flipper Emulator also runs on the Mac (experimental). The
 **Why "Open Anyway"?** Apple only lets installers open without a warning if they are signed and notarized with a paid Apple Developer account. This community project does not have one. You can check the file yourself: `shasum -a 256 ~/Downloads/FlipperEmulator-14.5.pkg` must show the checksum from `SHA256SUMS.txt`. Everything the installer and the app download is pinned to an exact checksum, and Multipass is only installed if it carries Canonical's Apple signature (details in [SECURITY.md](SECURITY.md)).
 
 **Source:** the Mac app (Python), the install script and the build tools are in `FlipperEmulator 14.5 macOS source.zip` next to the installer; the package itself is built on Linux without Mac tools.
+
+---
+
+## Version 18.4 (development build, colorways, test networks only on request)
+
+- **Colorways:** the pictures of Snow, Desert, EVA-01 and Moss are another render than the stock picture of Flipper OS: the screen and the keys are in the same place, but the LEDs, the power meter and the sides are a few pixels elsewhere (the meter is bigger, the sides reach further out). 18.3 used the positions of the stock picture for all of them. 18.4 has the positions measured on the colorway pictures (all four are the same there) and picks them by itself from the picture that is shown; the unlit LEDs and meter bars have the colour of that picture. The cables plug into the sides of each picture.
+- **Test Wi-Fi networks only on request:** the Flipper runs the real Flipper OS, and the only network it sees is now the real network of your PC (as since 16.0). The test networks of 18.3 (*Flipper Lab*, *Coffee Shop Free WiFi*, *HomeNet*) are simulated access points inside the emulator; they are now only there if you add them in the Hardware tab, where the three are offered as examples with one click. An 18.3 install that still has exactly the three of 18.3 loses them at the first start of 18.4 (own or changed networks stay).
+- **Laptop on ETH1:** on the emulated Flipper, the DHCP server that NetworkManager starts for ETH1 can need half a minute before it answers the first time; 18.3 gave up after 20 seconds and used the fixed address 10.42.0.27. The laptop now keeps asking (as a real laptop does, and renews its lease), and the cable can be unplugged while it asks.
+- **Apps: Update for older versions:** an app of the store that is installed in an older version (another version number in the file name, for example `YouTube-1.0-aarch64.AppImage` while the store has 1.1) shows **Update** instead of a second entry; the update installs the new version and removes the old one.
+- **Save diagnostics** now also contains the laptop, the test networks and the log of the YouTube app.
+
+**YouTube:** the video that did not play from the start page in your screenshot was played by YouTube 1.0, which has the old yt-dlp. With YouTube 1.1 the same video was tested in the running emulator: the first way (without JavaScript) is refused by YouTube with *"Sign in to confirm you're not a bot"* for this video (eight other YouTube clients without JavaScript were tried: refused too, or no playable format), the second way (QuickJS inside the app) plays it, after about 2 minutes of *"Asking YouTube another way"* on the emulated Flipper. Search results usually take the fast first way. Update YouTube in *Apps* (18.4 offers *Update*).
+
+**Tested:** the positions on the stock and the EVA-01 picture (LEDs on and off, meter while charging, cables, ports) in Chromium against the simulator - Snow, Desert and Moss match EVA-01 to a quarter of a pixel; the choice of the picture; the networks (none at the start, examples, the 18.3 state is cleaned up, own networks stay) and the laptop (address in a few seconds, unplug while it asks, after a restart of the simulator) on the test system with the 2533 kernel; the DHCP problem and YouTube 1.1 in the running emulator on a Windows PC (DHCP answered once NetworkManager's server was up; video played the second way). The update detection of the Apps tab with the file names of the store. The Windows program (the `.exe` contains exactly the `.bat`, PowerShell without syntax errors), the Linux and the Mac build. **Not tested yet:** a complete start of 18.4 on Windows, *Update* in the Apps tab against the real store.
+
+SHA-256 of the build files (also in `SHA256SUMS.txt`):
+
+| File | SHA-256 |
+|---|---|
+| `FlipperEmulator 18.4.exe` | `566D5B9B629EAE62B9C7DB511042BC5E83EC2A0B0862974698FC7BC3E5C28486` |
+| `FlipperEmulator 18.4.bat` | `7D9FC020D7595DC0377EF5823B025812D587A8E87135BE9167F934DBCE1E5B8F` |
+| `FlipperEmulator 18.4.sh` | `E519E8D42CDB1202DF6C13FBF0E3B86641DE2A5C3EB80A2E46A919018C74E3AB` |
+| `FlipperEmulator-18.4-x86_64.AppImage` | `ECAA61A128E1B5B13AE5204E578BEB15F6D085A76020BAC971362222DFCD6947` |
+| `FlipperEmulator-18.4-aarch64.AppImage` | `1D2B44309D0B7D8E2610FFF240CA34473BACDD99D3E8A55F0F9EA4CB35793814` |
+| `FlipperEmulator-18.4.pkg` | `60EA8956D49A733EF698E38B0BD62979C36BC7D49A1F4C1C524CCC068BC095E4` |
+| `FlipperEmulator 18.4 macOS source.zip` | `F60273531DB07941659629EFF187E371F0B2AACA5E5DB3F2BEE670EBE07FEA25` |
+
+The files are in `DevBuilds/FlipperEmulator 18.4`.
 
 ---
 

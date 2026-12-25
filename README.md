@@ -24,6 +24,8 @@ New in 10.x and 11.x: choose the **colorway** of your Flipper One (Stock, Snow, 
 
 > **Current release: 17.2.** All files are in `Public Releases/FlipperEmulator 17.2` (Windows `.exe`/`.bat`, Linux `.AppImage`/`.sh`, macOS `.pkg`, with `SHA256SUMS.txt`). Since 13.7 it brings the macOS version, the real Flipper OS with **sound**, **Wi-Fi** and (on Windows) **Bluetooth** of your PC, the **Hardware** and **Terminal** tabs, ready-made emulator drivers, the new apps (**YouTube**, **Bluetooth**, **MP4 Player**) and a Bluetooth hand-over that always gives the adapter back to Windows cleanly. Details in the version sections below, starting with [Version 17.2](#version-172-current-release-bluetooth-handed-back-cleanly). The real-OS mode itself remains experimental because QEMU emulates hardware the image was not built for.
 
+> **Development build 18.2:** **Wi-Fi and the speakers work at the first start** of the real Flipper OS, with nothing to build: the ready-made drivers are now downloaded by Windows itself (a blocked network inside the Linux environment no longer stops them), there are drivers for the new Flipper OS build 2533, and a new install picks the newest Flipper OS build that has ready-made drivers. If something still fails, the Hardware tab says exactly why. See [Version 18.2](#version-182-development-build-wi-fi-and-sound-at-the-first-start).
+
 > **Development build 18.1:** the **Apps** tab is one page: the **official app catalogue of Flipper OS** (Doom, Browser, Internet radio, Screen Recorder, SDR and USB tools, ...) and the community apps of this project in one list, with the filters *All / Official / Community / Installed*, **Open** and **Remove** for installed apps, and download progress. The whole window now looks like **qFlipper**: black, orange lines, pixel type. See [Version 18.1](#version-181-development-build-official-app-catalogue-qflipper-look).
 
 > **Development build 18.0:** the real Flipper OS is now **one window** instead of two browser tabs: the Flipper on the left (live screen, every key clickable, keyboard shortcuts) and Files, Apps and Hardware on the right, in a cleaner dark-and-orange look. The **touchpad works**: swipe to move like the D-pad, tap for OK, or switch it to *Native* and Flipper OS gets a real touchpad input device (on-screen keyboard, apps that read the touchpad). See [Version 18.0](#version-180-development-build-one-window-working-touchpad).
@@ -87,6 +89,7 @@ New in 10.x and 11.x: choose the **colorway** of your Flipper One (Stock, Snow, 
 - [Security Note](#security-note)
 - [Linux](#linux)
 - [macOS](#macos)
+- [Version 18.2 (development build, Wi-Fi and sound at the first start)](#version-182-development-build-wi-fi-and-sound-at-the-first-start)
 - [Version 18.1 (development build, official app catalogue, qFlipper look)](#version-181-development-build-official-app-catalogue-qflipper-look)
 - [Version 18.0 (development build, one window, working touchpad)](#version-180-development-build-one-window-working-touchpad)
 - [Version 17.2 (current release, Bluetooth handed back cleanly)](#version-172-current-release-bluetooth-handed-back-cleanly)
@@ -586,7 +589,7 @@ How it works:
 - QEMU cannot emulate a Wi-Fi chip, and the Flipper OS kernel has no simulated one. The program therefore builds the Linux driver **`mac80211_hwsim`** (simulated Wi-Fi radios) once for the exact kernel of your Flipper OS image: it downloads only the needed part of Flipper Devices' own kernel source (`flipperdevices/flipper-linux-kernel`, about 40 MB) at the commit the image was built from - git checks every file against that commit - and uses the image's own kernel configuration. Nothing of the kernel itself is changed.
 - Inside the Flipper OS the driver creates two radios: one is the Flipper's own Wi-Fi (managed by NetworkManager, like a real Wi-Fi chip), the other one is a small access point with the name of your PC's network in a separate network namespace, with DHCP and internet through the emulator. It never reaches your real Wi-Fi or any other device: it exists only inside the emulator.
 - **Password:** on Windows and Linux the program reads the password of the network from the system (Windows profile export, NetworkManager), so the same password works in the Flipper. It is stored only inside the Flipper OS image on your PC (readable only by root inside the emulator), as the derived WPA key. If the system does not give it out (for example Windows without administrator rights in some setups, or a company login), the network in the Flipper has no password. **On the Mac** only the name is read (the Keychain would ask for your password every time), so the network there has no password.
-- **Windows:** the driver is built in the private Linux environment (WSL); the compiler and tools are installed there once (about 300 MB).
+- **Windows:** usually nothing is built: the project has ready-made drivers for the Flipper OS builds in `drivers/` (see [drivers/README.md](drivers/README.md)), and since 18.2 Windows downloads them itself and checks them (SHA-256 and kernel version). A new install chooses the newest Flipper OS build with ready-made drivers. Only for a Flipper OS build without them the driver is built in the private Linux environment (WSL); the compiler and tools are installed there once (about 300 MB).
 - **Linux:** the compiler for ARM64 and the build tools are installed once through the administrator helper (apt, pacman or dnf; new helper commands `wifi-info`, `wifi-deps`, `guest-wifi on|off`).
 - If the network or its password changes on your PC, the next start of the real Flipper OS updates it. A new Flipper OS image with a new kernel builds the driver again automatically.
 - If anything fails, the real Flipper OS still starts normally - just without Wi-Fi (internet over the emulated Ethernet works as before).
@@ -800,6 +803,7 @@ The final error window uses a warning icon for causes outside the program or on 
 | **"Loop devices are not available"** | Run `wsl --update` in PowerShell and try again. |
 | **The App store says "GitHub has a temporary problem" or "limiting this PC"** | GitHub itself is busy or allows only a few anonymous requests per hour. Nothing is wrong with your installation. Press **Reload** later; the list saved last time stays visible meanwhile. |
 | **The Apps tab says "Flipper OS could not load the official catalogue"** | The emulated Flipper has no internet (Hardware tab > Wi-Fi / network) or Flipper Devices' server is busy. The community apps and everything installed still work; press reload later. |
+| **Hardware tab: Speakers *silent*, Wi-Fi *none*, "The drivers for Wi-Fi and sound could not be prepared"** | Since 18.2 the ready-made drivers are downloaded by Windows; this message means that neither GitHub nor its mirror delivered drivers for the kernel of your Flipper OS image, and building them in the Linux environment failed too. The message names both reasons. | Check that GitHub opens in your browser, then *Stop All* and *Real Flipper OS* again. If the reason says there are no ready-made drivers for your kernel yet, please report it under **Community & Feedback > Report a bug** with a screenshot of the Hardware tab. |
 | **The microphone does not switch on** | Allow the microphone for the Flipper window (Edge asks the first time; in a browser tab: lock icon in the address bar), close other programs that use it, and open the File Manager through the normal link (`http://127.0.0.1:8898`). The panel names the exact cause. |
 | **Download fails** | The helper tries up to six times with growing pauses ("Trying again in ... seconds" in the activity log) and then explains the cause, see the table above. A server error such as 502 or 504 is temporary and not your PC; wait a few minutes and start the action again, everything already downloaded is kept. A "file not found" (404) is not temporary: report it. |
 | **Blank preview page or server not responding** | Choose **[7] Show server log**, or try **[6] Reinstall**. |
@@ -960,6 +964,36 @@ Since version **14.0** Flipper Emulator also runs on the Mac (experimental). The
 **Why "Open Anyway"?** Apple only lets installers open without a warning if they are signed and notarized with a paid Apple Developer account. This community project does not have one. You can check the file yourself: `shasum -a 256 ~/Downloads/FlipperEmulator-14.5.pkg` must show the checksum from `SHA256SUMS.txt`. Everything the installer and the app download is pinned to an exact checksum, and Multipass is only installed if it carries Canonical's Apple signature (details in [SECURITY.md](SECURITY.md)).
 
 **Source:** the Mac app (Python), the install script and the build tools are in `FlipperEmulator 14.5 macOS source.zip` next to the installer; the package itself is built on Linux without Mac tools.
+
+---
+
+## Version 18.2 (development build, Wi-Fi and sound at the first start)
+
+With 18.1 a fresh install could end with *Speakers: silent* and *Wi-Fi: none* in the Hardware tab ("The build tools could not be installed"): Flipper Devices had published a new Flipper OS build (2533, new kernel) for which the project had no ready-made drivers yet, and building them inside the Linux environment failed because the build tools could not be installed there (18.1 did not say why). 18.2 removes both causes:
+
+- **Drivers for Flipper OS build 2533** (kernel `7.4.0-gd88effda3bf8`) are in `drivers/`, built from Flipper Devices' kernel source at the image's commit with the image's own configuration.
+- **Windows downloads the ready-made drivers itself.** The Linux environment is only asked which kernel the image has (a few seconds, no network); the download and the checks (SHA-256 from `SHA256SUMS`, exact kernel version) are done by Windows, from GitHub or its mirror jsDelivr. A VPN, firewall or broken name resolution inside the Linux environment no longer matters. Building in the Linux environment is only the last resort.
+- **A new install picks a Flipper OS build with ready-made drivers:** `drivers/index.json` lists which builds have them; the newest of these is downloaded first (the window log says so if a newer build without drivers exists). So Wi-Fi and the speakers can be switched on and off with one click right at the first start.
+- **Clear reason if it still fails:** the Hardware tab now shows the real cause (for example *Temporary failure resolving 'archive.ubuntu.com'*) and what went wrong with the ready-made drivers, and how to try again (*Stop All*, then *Real Flipper OS*).
+- The driver build finds the kernel commit without the GitHub API too (`git ls-remote`), because the API answers only 60 requests an hour per address.
+
+**If 18.1 already showed the error:** start 18.2 (or press *Stop All* and then *Real Flipper OS* again). The drivers are downloaded at that start; nothing has to be reinstalled.
+
+Tested: the new drivers in the original kernel of build 2533 (QEMU, the same machine type and sound card as the emulator): both load without errors, two Wi-Fi radios (`wlan0`, `wlan1`) and the sound card *VirtIO SoundCard* with playback and capture appear. The Windows download against the real GitHub files and against broken ones (wrong checksum, wrong kernel, server not reachable, no drivers for a kernel): nothing is kept unless both checks pass. The whole driver step with the real setup script on a test image (kernel found, ready-made drivers used; and the failure path with the package server not reachable, which now shows the reason). The choice of the Flipper OS build (newest with drivers first, and the normal order when the list cannot be read) in the Windows and the Linux version. **Not tested yet:** a complete first start on Windows with 18.2 (please send a screenshot of the Hardware tab).
+
+SHA-256 of the build files (also in `SHA256SUMS.txt`):
+
+| File | SHA-256 |
+|---|---|
+| `FlipperEmulator 18.2.exe` | `C711A8ED867E9213E35253C8315512BC0082D090E8E21FA9E96FD440ACB91190` |
+| `FlipperEmulator 18.2.bat` | `C4B6CD95A89109BCB7566EDB7424BDFD068B75876D49FB50B37488A5E4B0E554` |
+| `FlipperEmulator 18.2.sh` | `DAF08FF7BB3C44C05A35EDDC79D8D178E342B5DDC7325DC495AB945950AEF0F4` |
+| `FlipperEmulator-18.2-x86_64.AppImage` | `BFCC4516885BA24D1389B1C4A571933178F78248192D46F975AF4E81D46E2C28` |
+| `FlipperEmulator-18.2-aarch64.AppImage` | `04E41307A5459F1A700E09ECCE9D0E89A7324C2FDCA98055EAFDBB270DF8F1C8` |
+| `FlipperEmulator-18.2.pkg` | `264C8263D6C132D6A1BD1BD8E3AA8DD9E463AAE4E7853ECC0F3360B0E128AF2E` |
+| `FlipperEmulator 18.2 macOS source.zip` | `B68222B02FEDFF7C2194EED87FE264B0E6A1E441AEE3E777CE621DDCE045C832` |
+
+The files are in `DevBuilds/FlipperEmulator 18.2`.
 
 ---
 

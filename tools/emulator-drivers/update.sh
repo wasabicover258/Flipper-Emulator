@@ -16,6 +16,24 @@ W="$(mktemp -d /tmp/flipdrv.XXXXXX)"
 M="$W/mnt"; mkdir -p "$M"
 cleanup() { set +e; umount "$M" 2>/dev/null; [ -n "${LOOP:-}" ] && losetup -d "$LOOP" 2>/dev/null; rm -rf "$W"; }
 trap cleanup EXIT
+# drivers/index.json: Flipper OS build -> kernel release with ready-made drivers. New installs of
+# the emulator (18.2 and newer) prefer the newest build that is listed here.
+index_add() {
+  python3 - "$REPO_ROOT/drivers/index.json" "$1" "$2" <<'PY'
+import json, sys
+p, build, rel = sys.argv[1], sys.argv[2], sys.argv[3]
+try:
+    d = json.load(open(p))
+except (OSError, ValueError):
+    d = {}
+d.setdefault("format", 1)
+d.setdefault("about", "Flipper OS build -> kernel release with ready-made emulator drivers in drivers/<release>/ (maintained by tools/emulator-drivers/update.sh)")
+b = d.setdefault("builds", {})
+b[str(int(build))] = rel
+d["builds"] = dict(sorted(b.items(), key=lambda kv: int(kv[0])))
+open(p, "w").write(json.dumps(d, indent=2) + "\n")
+PY
+}
 C=(curl -fsSL --connect-timeout 20 --max-time 120 --retry 4 --retry-all-errors -H 'User-Agent: FlipperEmulator-drivers')
 BUILDS="$("${C[@]}" "${BASE}manifest.json" | python3 -c '
 import json, re, sys
@@ -50,7 +68,7 @@ for f in m.get("files", []):
   [ -n "$REL" ] || { echo "build $b: kernel not found"; continue; }
   printf '%s\n' "$REL" | grep -Eq '^[0-9]+\.[0-9]+[A-Za-z0-9._+-]*$' || { echo "build $b: unexpected release"; continue; }
   OUTD="$REPO_ROOT/drivers/$REL"
-  if [ -s "$OUTD/SHA256SUMS" ]; then echo "build $b: drivers for $REL exist"; continue; fi
+  if [ -s "$OUTD/SHA256SUMS" ]; then echo "build $b: drivers for $REL exist"; index_add "$b" "$REL"; continue; fi
   mkdir -p "$W/out/$REL"
   if FLIP_DRIVERS_URL=file:///nonexistent bash "$HERE/build.sh" "$W/config" "$REL" "$W/out/$REL/mac80211_hwsim.ko" "$W/work" "${BASE}${b}/manifest.json" "$W/err"; then
     mkdir -p "$OUTD"
@@ -58,6 +76,7 @@ for f in m.get("files", []):
     [ -s "$W/out/$REL/virtio_snd.ko" ] && cp "$W/out/$REL/virtio_snd.ko" "$OUTD/"
     (cd "$OUTD" && sha256sum *.ko > SHA256SUMS)
     printf 'Flipper OS build %s (%s)\nkernel %s\nbuilt %s with tools/emulator-drivers/build.sh\n' "$b" "$url" "$REL" "$(date -u +%FT%TZ)" > "$OUTD/BUILD.txt"
+    index_add "$b" "$REL"
     echo "build $b: drivers for $REL built"
   else
     echo "build $b: building failed: $(cat "$W/err" 2>/dev/null)"

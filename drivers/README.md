@@ -14,3 +14,14 @@ builds and is run by hand, the result is committed like any other change. Flippe
 and newer download them, check each file
 against `SHA256SUMS` and that it was built for the kernel of the image, and only build them
 on the PC if there are none here.
+
+Since Flipper Emulator 18.2 the Windows version downloads them with Windows itself (the
+Linux environment of the emulator is only used to read which kernel the image has), and
+`index.json` lists which Flipper OS build has which kernel here. A new install prefers the
+newest Flipper OS build that is listed there, so Wi-Fi and the speakers can be switched on
+right at the first start. `update.sh` keeps `index.json` up to date.
+
+| Flipper OS build | Kernel | Tested |
+|---|---|---|
+| 2529 | 7.4.0-rc6-g008639948085 | on Windows (16.8 - 18.1) |
+| 2533 | 7.4.0-gd88effda3bf8 | loaded into the original 2533 kernel in QEMU: both drivers load, 2 Wi-Fi radios, sound card with playback and capture |

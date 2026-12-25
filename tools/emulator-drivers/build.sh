@@ -62,6 +62,12 @@ if [ -n "$SHORT" ]; then
   SHA="$(curl -fsSL --retry 4 --retry-all-errors --connect-timeout 20 --max-time 60 -H 'Accept: application/vnd.github+json' -H 'User-Agent: FlipperEmulator' \
          "https://api.github.com/repos/$REPO/commits/$SHORT" | python3 -c 'import json,sys; print(json.load(sys.stdin)["sha"])' 2>/dev/null || true)"
 fi
+if [ -z "$SHA" ] && [ -n "$SHORT" ] && command -v git >/dev/null 2>&1; then
+  # 18.2: without the GitHub API (it answers only 60 requests an hour per address): the
+  # commit of a Flipper OS build is usually the tip of a branch or a tag of the kernel source
+  log "Looking for commit $SHORT among the branches of the Flipper kernel source"
+  SHA="$(timeout 180 git ls-remote "https://github.com/$REPO" 2>/dev/null | awk -v s="$SHORT" 'index($1, s) == 1 { print $1; exit }' || true)"
+fi
 if [ -z "$SHA" ] && [ -n "$MAN" ]; then
   log "Reading the kernel commit from the Flipper OS build manifest"
   SHA="$(curl -fsSL --retry 4 --retry-all-errors --connect-timeout 20 --max-time 60 "$MAN" | python3 -c '

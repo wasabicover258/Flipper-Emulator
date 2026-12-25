@@ -1,0 +1,8 @@
+{
+  "format": 1,
+  "about": "Flipper OS build -> kernel release with ready-made emulator drivers in drivers/<release>/ (maintained by tools/emulator-drivers/update.sh)",
+  "builds": {
+    "2529": "7.4.0-rc6-g008639948085",
+    "2533": "7.4.0-gd88effda3bf8"
+  }
+}
